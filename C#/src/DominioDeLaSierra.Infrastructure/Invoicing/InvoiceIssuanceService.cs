@@ -47,6 +47,12 @@ public sealed class InvoiceIssuanceService(
             : new InvoicePanel(false, false, null, null, true, null, "Descargar factura");
     }
 
+    public async Task<InvoiceFile?> ReadIssuedAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var existing = await FindAsync(orderId, cancellationToken);
+        return existing is null ? null : Render(existing);
+    }
+
     public async Task<InvoiceFile> DownloadAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
         var existing = await FindAsync(orderId, cancellationToken);

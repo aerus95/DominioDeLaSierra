@@ -1,0 +1,255 @@
+@page "/admin/customers/{key}"
+@model CustomerDetailModel
+@using DominioDeLaSierra.Domain
+@{
+    ViewData["Title"] = Model.Customer?.Contact.DisplayName ?? "Cliente";
+    var customer = Model.Customer;
+    var metrics = customer?.Metrics;
+}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@(customer?.Contact.DisplayName ?? "Cliente") · Dominio de la Sierra</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ds-signature-4">
+    <partial name="~/Pages/Admin/Orders/_OrderStyles.cshtml" />
+    <partial name="_CustomerStyles" />
+</head>
+<body>
+    <partial name="~/Pages/Admin/_AdminHeader.cshtml" />
+    <header class="page">
+        <p>Dominio de la Sierra · Administración</p>
+        <h1>@(customer?.Contact.DisplayName ?? "Cliente")</h1>
+        <small><a class="back" href="/admin/customers">Volver al listado</a></small>
+    </header>
+    <div class="wrap">
+        @if (customer is null || metrics is null)
+        {
+            <section class="card">
+                <h2>Cliente no encontrado</h2>
+                <p class="muted">El cliente no existe.</p>
+            </section>
+        }
+        else
+        {
+            var warning = CustomerPresentation.OperationWarning(metrics.TestOrderCount, metrics.UnclassifiedOrderCount, metrics.UnresolvedOrderCount);
+            <section class="card">
+                <h2>Datos generales</h2>
+                <dl class="facts">
+                    <div><dt>Nombre</dt><dd>@customer.Contact.DisplayName</dd></div>
+                    <div><dt>Correo</dt><dd>@customer.Contact.Email</dd></div>
+                    <div><dt>Teléfono</dt><dd>@customer.Contact.Phone</dd></div>
+                    <div><dt>Dirección</dt><dd>@customer.Contact.AddressLine</dd></div>
+                    <div><dt>Código postal</dt><dd>@customer.Contact.PostalCode</dd></div>
+                    <div><dt>Localidad</dt><dd>@customer.Contact.City</dd></div>
+                    <div><dt>Provincia</dt><dd>@customer.Contact.Province</dd></div>
+                    <div><dt>País</dt><dd>@customer.Contact.CountryCode</dd></div>
+                </dl>
+            </section>
+
+            <section class="card">
+                <h2>Datos fiscales</h2>
+                @if (metrics.TaxIdsConflict)
+                {
+                    <p class="notice" role="status">Hay NIF contradictorios para este correo. No se unifican.</p>
+                }
+                @if (metrics.TaxIds.Count == 0)
+                {
+                    <p class="muted">No hay NIF disponible.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var taxId in metrics.TaxIds)
+                        {
+                            <li>@taxId</li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section class="card">
+                <h2>Resumen comercial</h2>
+                <p class="notice">@CustomerPresentation.PendingInvoiceNote</p>
+                @if (warning is not null)
+                {
+                    <p class="notice aside">@warning</p>
+                }
+                <dl class="facts">
+                    <div><dt>Pedidos reales</dt><dd>@metrics.CommercialOrderCount</dd></div>
+                    <div><dt>Comprado</dt><dd>@CustomerPresentation.Money(metrics.PurchasedCents)</dd></div>
+                    <div><dt>Facturado</dt><dd>@CustomerPresentation.Money(metrics.InvoicedCents)</dd></div>
+                    <div><dt>Cobrado</dt><dd>@CustomerPresentation.Money(metrics.CollectedCents)</dd></div>
+                    <div><dt>Pedidos pendientes de facturar</dt><dd>@metrics.PendingInvoiceOrderCount</dd></div>
+                    <div><dt>Pendiente de facturar</dt><dd>@CustomerPresentation.Money(metrics.PendingInvoiceCents)</dd></div>
+                    <div><dt>Pendiente de cobro</dt><dd id="pending-collection">@CustomerPresentation.PendingCollectionLabel</dd></div>
+                    <div><dt>Última compra</dt><dd>@CustomerPresentation.Day(metrics.LastPurchaseAt)</dd></div>
+                    <div><dt>Operaciones de prueba</dt><dd>@metrics.TestOrderCount</dd></div>
+                    <div><dt>Sin clasificar</dt><dd>@metrics.UnclassifiedOrderCount</dd></div>
+                    <div><dt>Sin resolver</dt><dd>@metrics.UnresolvedOrderCount</dd></div>
+                </dl>
+                <p class="muted">@metrics.PendingCollection.Reason</p>
+            </section>
+
+            <section class="card">
+                <h2>Pedidos (<span>@Model.Orders.TotalCount</span>)</h2>
+                <nav class="class-nav" aria-label="Clasificación de pedidos">
+                    @foreach (var choice in ClassChoices)
+                    {
+                        <a href="@Model.OrdersUrl(choice.Value, 1)" aria-current="@(Model.OrdersClass == choice.Value ? "page" : null)">@choice.Label</a>
+                    }
+                </nav>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Número</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Total del pedido</th>
+                                <th scope="col">Clasificación</th>
+                                <th scope="col">Factura</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Orders.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6" class="muted">No hay pedidos en esta clasificación.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var order in Model.Orders.Items)
+                                {
+                                    <tr>
+                                        <td class="identity">
+                                            <a class="customer-name" href="/admin/orders/@order.OrderId">@order.Number</a>
+                                        </td>
+                                        <td>@CustomerPresentation.When(order.CreatedAt)</td>
+                                        <td><span class="badge @CustomerPresentation.StatusClass(order.Status)">@CustomerPresentation.Status(order.Status)</span></td>
+                                        <td class="money">@CustomerPresentation.Money(order.TotalCents)</td>
+                                        <td><span class="badge @CustomerPresentation.ClassificationClass(order.Classification)">@CustomerPresentation.Classification(order.Classification)</span></td>
+                                        <td>
+                                            @if (order.InvoiceNumber is null)
+                                            {
+                                                <span class="muted">Sin factura</span>
+                                            }
+                                            else if (order.InvoiceFictional == true)
+                                            {
+                                                <span>@order.InvoiceNumber</span>
+                                                <div class="muted">Documento de prueba</div>
+                                            }
+                                            else
+                                            {
+                                                @order.InvoiceNumber
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Orders.PageCount > 1)
+                {
+                    <nav class="pager" aria-label="Páginas de pedidos del cliente">
+                        @if (Model.Orders.Page > 1)
+                        {
+                            <a href="@Model.OrdersUrl(Model.OrdersClass, Model.Orders.Page - 1)">Anterior</a>
+                        }
+                        <span class="current">Página @Model.Orders.Page de @Model.Orders.PageCount</span>
+                        @if (Model.Orders.Page < Model.Orders.PageCount)
+                        {
+                            <a href="@Model.OrdersUrl(Model.OrdersClass, Model.Orders.Page + 1)">Siguiente</a>
+                        }
+                    </nav>
+                }
+            </section>
+
+            <section class="card">
+                <h2>Facturas (<span>@Model.Invoices.TotalCount</span>)</h2>
+                <nav class="class-nav" aria-label="Clasificación de facturas">
+                    @foreach (var choice in ClassChoices)
+                    {
+                        <a href="@Model.InvoicesUrl(choice.Value, 1)" aria-current="@(Model.InvoicesClass == choice.Value ? "page" : null)">@choice.Label</a>
+                    }
+                </nav>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Número</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Documento</th>
+                                <th scope="col">Forma</th>
+                                <th scope="col">Importe</th>
+                                <th scope="col">Pedido</th>
+                                <th scope="col">PDF</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Invoices.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="7" class="muted">No hay facturas en esta clasificación.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var invoice in Model.Invoices.Items)
+                                {
+                                    <tr>
+                                        <td>@invoice.FullNumber</td>
+                                        <td>@CustomerPresentation.When(invoice.IssuedAt)</td>
+                                        <td>
+                                            @if (invoice.Fictional)
+                                            {
+                                                <span class="badge test">Documento de prueba</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge paid">Factura fiscal</span>
+                                            }
+                                        </td>
+                                        <td>@CustomerPresentation.FiscalForm(invoice.FiscalForm)</td>
+                                        <td class="money">@CustomerPresentation.Money(invoice.TotalCents)</td>
+                                        <td><a class="customer-name" href="/admin/orders/@invoice.OrderId">@invoice.OrderNumber</a></td>
+                                        <td><a href="@Model.InvoiceFileUrl(invoice.OrderId)">@(invoice.Fictional ? "PDF de prueba" : "PDF")</a></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (Model.Invoices.PageCount > 1)
+                {
+                    <nav class="pager" aria-label="Páginas de facturas del cliente">
+                        @if (Model.Invoices.Page > 1)
+                        {
+                            <a href="@Model.InvoicesUrl(Model.InvoicesClass, Model.Invoices.Page - 1)">Anterior</a>
+                        }
+                        <span class="current">Página @Model.Invoices.Page de @Model.Invoices.PageCount</span>
+                        @if (Model.Invoices.Page < Model.Invoices.PageCount)
+                        {
+                            <a href="@Model.InvoicesUrl(Model.InvoicesClass, Model.Invoices.Page + 1)">Siguiente</a>
+                        }
+                    </nav>
+                }
+            </section>
+        }
+    </div>
+</body>
+</html>
+
+@functions {
+    private static readonly (CommercialClassification? Value, string Label)[] ClassChoices =
+    [
+        (null, "Todas"),
+        (CommercialClassification.Live, "Reales"),
+        (CommercialClassification.Test, "Prueba"),
+        (CommercialClassification.Unclassified, "Sin clasificar"),
+        (CommercialClassification.Unresolved, "Sin resolver")
+    ];
+}

@@ -16,8 +16,11 @@
     .admin-session .meta { display: block; margin-top: 2px; color: #e8d7b8; font-size: 13px; }
     .admin-session form { margin: 0; }
     .admin-session button { background: transparent; color: #faf7f1; border: 1px solid rgba(232,215,184,.45); border-radius: 999px; padding: 8px 14px; font: 600 13px inherit; cursor: pointer; }
-    nav.admin-nav { padding: 4px 32px 12px; background: #2d1519; }
-    nav.admin-nav a { color: #e8d7b8; margin-right: 18px; text-decoration: none; font-size: 13px; }
+    nav.admin-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; row-gap: 8px; padding: 4px 32px 12px; background: #2d1519; }
+    nav.admin-nav a { color: #e8d7b8; text-decoration: none; font-size: 13px; }
+    @@media (max-width: 720px) {
+        .admin-session, nav.admin-nav { padding-left: 16px; padding-right: 16px; }
+    }
 </style>
 <div class="admin-session">
     <div>
@@ -31,6 +34,7 @@
 <nav class="admin-nav">
     <a href="/admin">Panel</a>
     <a href="/admin/orders">Pedidos</a>
+    <a href="/admin/customers">Clientes</a>
     <a href="/admin/payments/reconciliation">Conciliación</a>
     @if (User.IsInRole("Administrator"))
     {

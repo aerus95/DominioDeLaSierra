@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ICategoryCatalogQueries, CategoryCatalogQueries>();
         services.AddScoped<IAdminCatalogQueries, AdminCatalogQueries>();
         services.AddScoped<IAdminOrders, AdminOrderService>();
+        services.AddScoped<IAdminCustomers, AdminCustomerService>();
         services.AddScoped<IAdminUserAuthentication, AdminUserAuthentication>();
         services.AddScoped<IAdminUserManagement, AdminUserManagement>();
         services.AddScoped<ICreateCategory, CreateCategoryService>();

@@ -1,0 +1,30 @@
+<style>
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 0 0 14px; }
+    .summary article { background: var(--cream); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+    .summary h3 { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6d6560; font-weight: 600; }
+    .summary p { margin: 4px 0 0; font-size: 18px; color: var(--wine); overflow-wrap: anywhere; }
+    .summary p.quiet { font-size: 16px; }
+    .summary-title { margin-bottom: 4px; }
+    .notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: #f8f1e4; color: #6d4e28; font-size: 13px; }
+    .notice.aside { background: #f2ede4; color: #5c534c; }
+    .badge.test { background: #f8f1e4; color: #8a6230; }
+    .badge.unknown { background: #eee8df; color: #5c534c; }
+    .marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    a.customer-name { color: var(--wine); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+    .filter-check { display: flex; align-items: center; gap: 8px; min-height: 38px; font-size: 13px; font-weight: 600; }
+    .filter-check input { width: auto; }
+    .money { white-space: nowrap; }
+    .live-anchor { position: relative; }
+    .live-results { position: relative; overflow-anchor: none; }
+    .live-results table, .live-results thead, .live-results tbody, .live-results tr, .live-results th, .live-results td { overflow-anchor: none; }
+    .filter-status, .filter-error {
+        position: absolute; left: 0; bottom: calc(100% + 2px); margin: 0;
+        font-size: 12px; line-height: 1.2; background: #fff; z-index: 1;
+    }
+    .filter-error { pointer-events: auto; }
+    body.list-updating, body.list-updating * { overflow-anchor: none !important; }
+    .class-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    .class-nav a { color: var(--wine); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; text-decoration: none; font-size: 13px; }
+    .class-nav a[aria-current="page"] { background: var(--wine); color: #fff; }
+    .identity { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+</style>

@@ -143,4 +143,9 @@ public interface IInvoiceIssuance
     Task<InvoicePanel?> DescribeAsync(Guid orderId, CancellationToken cancellationToken = default);
 
     Task<InvoiceFile> DownloadAsync(Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Devuelve el PDF de una factura ya emitida. No crea facturas.
+    /// </summary>
+    Task<InvoiceFile?> ReadIssuedAsync(Guid orderId, CancellationToken cancellationToken = default);
 }

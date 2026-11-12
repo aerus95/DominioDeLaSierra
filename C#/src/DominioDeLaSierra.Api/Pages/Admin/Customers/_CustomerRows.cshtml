@@ -1,0 +1,116 @@
+@model CustomerListModel
+@{
+    var totals = Model.Results.Totals;
+    var warning = CustomerPresentation.OperationWarning(totals.TestOrderCount, totals.UnclassifiedOrderCount, totals.UnresolvedOrderCount);
+}
+<h2 class="summary-title">Resultado del filtro</h2>
+<p class="muted" id="totals-scope">@CustomerPresentation.TotalsScope</p>
+<div class="summary">
+    <article>
+        <h3>Clientes</h3>
+        <p>@totals.CustomerCount</p>
+    </article>
+    <article>
+        <h3>Total comprado</h3>
+        <p>@CustomerPresentation.Money(totals.PurchasedCents)</p>
+    </article>
+    <article>
+        <h3>Total facturado</h3>
+        <p>@CustomerPresentation.Money(totals.InvoicedCents)</p>
+    </article>
+    <article>
+        <h3>Total cobrado</h3>
+        <p>@CustomerPresentation.Money(totals.CollectedCents)</p>
+    </article>
+    <article>
+        <h3>Pendiente de facturar</h3>
+        <p>@CustomerPresentation.Money(totals.PendingInvoiceCents)</p>
+    </article>
+    <article>
+        <h3>Pendiente de cobro</h3>
+        <p class="quiet" id="pending-collection">@CustomerPresentation.PendingCollectionLabel</p>
+    </article>
+</div>
+<p class="notice">@CustomerPresentation.PendingInvoiceNote</p>
+@if (warning is not null)
+{
+    <p class="notice aside">@warning</p>
+}
+<div class="table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Correo</th>
+                <th scope="col">Pedidos</th>
+                <th scope="col">Comprado</th>
+                <th scope="col">Facturado</th>
+                <th scope="col">Cobrado</th>
+                <th scope="col">Pendientes de facturar</th>
+                <th scope="col">Importe pendiente</th>
+                <th scope="col">Última compra</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Results.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="9" class="muted">No hay clientes con estos filtros.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model.Results.Items)
+                {
+                    var metrics = item.Metrics;
+                    <tr>
+                        <td class="identity">
+                            <a class="customer-name" href="/admin/customers/@item.RouteKey">@item.DisplayName</a>
+                            <a class="detail-link" href="/admin/customers/@item.RouteKey">Ver ficha</a>
+                            <div class="marks">
+                                @if (metrics.TestOrderCount > 0)
+                                {
+                                    <span class="badge test">Prueba @metrics.TestOrderCount</span>
+                                }
+                                @if (metrics.UnclassifiedOrderCount > 0)
+                                {
+                                    <span class="badge unknown">Sin clasificar @metrics.UnclassifiedOrderCount</span>
+                                }
+                                @if (metrics.UnresolvedOrderCount > 0)
+                                {
+                                    <span class="badge closed">Sin resolver @metrics.UnresolvedOrderCount</span>
+                                }
+                                @if (metrics.TaxIdsConflict)
+                                {
+                                    <span class="badge closed">NIF contradictorios</span>
+                                }
+                            </div>
+                        </td>
+                        <td>@item.Email</td>
+                        <td>@metrics.CommercialOrderCount</td>
+                        <td class="money">@CustomerPresentation.Money(metrics.PurchasedCents)</td>
+                        <td class="money">@CustomerPresentation.Money(metrics.InvoicedCents)</td>
+                        <td class="money">@CustomerPresentation.Money(metrics.CollectedCents)</td>
+                        <td>@metrics.PendingInvoiceOrderCount</td>
+                        <td class="money">@CustomerPresentation.Money(metrics.PendingInvoiceCents)</td>
+                        <td>@CustomerPresentation.Day(metrics.LastPurchaseAt)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.Results.PageCount > 1)
+{
+    <nav class="pager" aria-label="Páginas de clientes">
+        @if (Model.Results.Page > 1)
+        {
+            <a class="customer-page" data-page="@(Model.Results.Page - 1)" href="@Model.PageUrl(Model.Results.Page - 1)">Anterior</a>
+        }
+        <span class="current">Página @Model.Results.Page de @Model.Results.PageCount</span>
+        @if (Model.Results.Page < Model.Results.PageCount)
+        {
+            <a class="customer-page" data-page="@(Model.Results.Page + 1)" href="@Model.PageUrl(Model.Results.Page + 1)">Siguiente</a>
+        }
+    </nav>
+}

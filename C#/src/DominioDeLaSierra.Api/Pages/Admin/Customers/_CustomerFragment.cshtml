@@ -1,0 +1,4 @@
+@model CustomerListModel
+<template id="customer-fragment" data-count="@Model.Results.TotalCount" data-page="@Model.Results.Page">
+    <partial name="_CustomerRows" model="Model" />
+</template>

@@ -1,0 +1,71 @@
+@page "/admin/customers"
+@model CustomerListModel
+@{
+    ViewData["Title"] = "Clientes";
+}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clientes · Dominio de la Sierra</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=ds-signature-4">
+    <partial name="~/Pages/Admin/Orders/_OrderStyles.cshtml" />
+    <partial name="_CustomerStyles" />
+</head>
+<body>
+    <partial name="~/Pages/Admin/_AdminHeader.cshtml" />
+    <header class="page">
+        <p>Dominio de la Sierra · Administración</p>
+        <h1>Clientes</h1>
+        <small>Consulta de clientes. No modifica pedidos, pagos ni facturas.</small>
+    </header>
+    <div class="wrap">
+        <section class="card">
+            <h2>Listado (<span id="customer-count">@Model.Results.TotalCount</span>)</h2>
+            <form id="customer-filters" class="filters" method="get" action="/admin/customers">
+                <div class="filter-field grow">
+                    <label for="customer-search">Nombre, correo o NIF</label>
+                    <input id="customer-search" name="search" value="@Model.Search" maxlength="254" autocomplete="off">
+                </div>
+                <div class="filter-field">
+                    <label for="customer-sort">Orden</label>
+                    <select id="customer-sort" name="sort">
+                        <option value="name" selected="@CustomerListModel.SelectedAttr(Model.SortValue == "name")">Nombre</option>
+                        <option value="last" selected="@CustomerListModel.SelectedAttr(Model.SortValue == "last")">Última compra</option>
+                        <option value="amount" selected="@CustomerListModel.SelectedAttr(Model.SortValue == "amount")">Importe comprado</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="customer-direction">Sentido</label>
+                    <select id="customer-direction" name="direction">
+                        <option value="asc" selected="@CustomerListModel.SelectedAttr(!Model.Descending)">Ascendente</option>
+                        <option value="desc" selected="@CustomerListModel.SelectedAttr(Model.Descending)">Descendente</option>
+                    </select>
+                </div>
+                <label class="filter-check" for="customer-activity">
+                    <input id="customer-activity" name="activity" type="checkbox" value="commercial" checked="@CustomerListModel.CheckedAttr(Model.CommercialOnly)">
+                    Actividad comercial
+                </label>
+                <label class="filter-check" for="customer-pending">
+                    <input id="customer-pending" name="pending" type="checkbox" value="invoice" checked="@CustomerListModel.CheckedAttr(Model.PendingOnly)">
+                    Pendientes de facturar
+                </label>
+                <button type="submit">Filtrar</button>
+                <a class="clear-link" id="clear-customer-filters" href="/admin/customers">Limpiar filtros</a>
+            </form>
+            <div class="live-anchor">
+                <p id="customer-filter-status" class="filter-status" role="status" hidden>Buscando…</p>
+                <p id="customer-filter-error" class="filter-error" role="alert" hidden></p>
+                <div id="customer-results" class="live-results">
+                    <div id="customer-rows">
+                        <partial name="_CustomerRows" model="Model" />
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script src="/js/admin-live-filters.js"></script>
+    <script src="/js/admin-customer-filters.js"></script>
+</body>
+</html>
