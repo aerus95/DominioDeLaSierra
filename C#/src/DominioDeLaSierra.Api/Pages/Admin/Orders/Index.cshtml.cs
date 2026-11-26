@@ -11,6 +11,15 @@ namespace DominioDeLaSierra.Api.Pages.Admin.Orders;
 [Authorize(Policy = AdminAuthOptions.PanelPolicy)]
 public sealed class OrderListModel(IAdminOrders orders) : PageModel
 {
+    public string OrderHref(Guid id)
+    {
+        var list = PageUrl(PageNumber);
+        var query = list.StartsWith("/admin/orders?", StringComparison.Ordinal)
+            ? list["/admin/orders".Length..]
+            : null;
+        return AdminReturn.Detail($"/admin/orders/{id:D}", "/admin/orders", query);
+    }
+
     [BindProperty(SupportsGet = true)]
     public string? Number { get; set; }
 

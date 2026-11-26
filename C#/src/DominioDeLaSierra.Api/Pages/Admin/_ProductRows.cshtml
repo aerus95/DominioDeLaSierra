@@ -17,7 +17,12 @@
         <td class="col-center">@product.UpdatedAt.ToLocalTime().ToString("g")</td>
         @if (Model.CanWrite)
         {
-            <td class="col-center"><button type="button" class="edit-button js-edit-product" data-url="@Url.Page(null, pageHandler: "EditProduct", new { productId = product.Id })">Editar</button></td>
+            <td class="col-center">
+                <div class="product-actions">
+                    <button type="button" class="edit-button js-edit-product" data-url="@Url.Page(null, pageHandler: "EditProduct", new { productId = product.Id })">Editar</button>
+                    <button type="button" class="edit-button danger js-delete-product" data-id="@product.Id" data-name="@product.Name">Eliminar</button>
+                </div>
+            </td>
         }
         <td class="col-center">
             @{
@@ -40,9 +45,9 @@
                         <button type="button" class="js-pick-image" data-form="image-form-@product.Id" title="@(hasImage ? "Cambiar imagen" : "Subir imagen")" aria-label="@(hasImage ? "Cambiar imagen" : "Subir imagen")">@(hasImage ? "Cambiar" : "Subir")</button>
                         @if (hasImage)
                         {
-                            <form method="post" asp-page-handler="DeletePrimaryImage" asp-all-route-data="Model.CatalogRoutes" onsubmit="return confirm('¿Eliminar la imagen de este producto?');">
+                            <form id="image-delete-@product.Id" method="post" asp-page-handler="DeletePrimaryImage" asp-all-route-data="Model.CatalogRoutes">
                                 <input type="hidden" name="imageProductId" value="@product.Id" />
-                                <button class="danger" type="submit" title="Eliminar imagen" aria-label="Eliminar imagen">Eliminar</button>
+                                <button class="danger js-delete-image" type="button" data-name="@product.Name" title="Eliminar imagen" aria-label="Eliminar imagen">Eliminar</button>
                             </form>
                         }
                     </div>

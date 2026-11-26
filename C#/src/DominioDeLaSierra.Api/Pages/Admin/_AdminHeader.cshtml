@@ -9,17 +9,53 @@
         : string.IsNullOrWhiteSpace(role)
             ? "@" + username
             : "@" + username + " · " + role;
+    var path = (Context.Request.Path.Value ?? "/").TrimEnd('/');
+    if (path.Length == 0) path = "/";
+    string? Current(string href)
+    {
+        if (href == "/admin")
+        {
+            return path.Equals("/admin", StringComparison.OrdinalIgnoreCase) ? "page" : null;
+        }
+
+        return path.Equals(href, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase)
+            ? "page"
+            : null;
+    }
 }
 <style>
-    .admin-session { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #2d1519; color: #faf7f1; padding: 14px 32px 10px; }
+    .admin-session { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #2d1519; color: #faf7f1; padding: 14px 32px 8px; }
     .admin-session strong { display: block; font-size: 16px; font-weight: 650; }
     .admin-session .meta { display: block; margin-top: 2px; color: #e8d7b8; font-size: 13px; }
     .admin-session form { margin: 0; }
-    .admin-session button { background: transparent; color: #faf7f1; border: 1px solid rgba(232,215,184,.45); border-radius: 999px; padding: 8px 14px; font: 600 13px inherit; cursor: pointer; }
-    nav.admin-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; row-gap: 8px; padding: 4px 32px 12px; background: #2d1519; }
-    nav.admin-nav a { color: #e8d7b8; text-decoration: none; font-size: 13px; }
+    .admin-session button { background: transparent; color: #faf7f1; border: 1px solid rgba(232,215,184,.45); border-radius: 999px; min-height: 34px; padding: 0 14px; font: 600 13px inherit; cursor: pointer; }
+    .admin-session button:hover { background: rgba(250,247,241,.08); }
+    .admin-session button:focus-visible { outline: 2px solid #bd9560; outline-offset: 2px; }
+    nav.admin-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 32px 14px; background: #2d1519; }
+    nav.admin-nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; color: #e8d7b8; text-decoration: none; font-size: 13px; font-weight: 650; line-height: 1; }
+    nav.admin-nav a svg { width: 15px; height: 15px; flex: none; }
+    nav.admin-nav a:hover { background: rgba(250,247,241,.08); color: #faf7f1; }
+    nav.admin-nav a:focus-visible { outline: 2px solid #bd9560; outline-offset: 2px; }
+    nav.admin-nav a:active { transform: translateY(1px); }
+    nav.admin-nav a[aria-current="page"] { background: #faf7f1; color: #421f25; border-color: #faf7f1; }
+    #admin-confirm[hidden] { display: none !important; }
+    #admin-confirm { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(22, 12, 16, .72); }
+    #admin-confirm .confirm-card { width: min(520px, 100%); background: #fff; color: #1d1917; border-radius: 14px; padding: 18px; }
+    #admin-confirm h2 { margin: 0 0 8px; font-size: 20px; font-weight: 650; color: #421f25; }
+    #admin-confirm p { margin: 0 0 8px; }
+    #admin-confirm-subject { font-weight: 700; }
+    #admin-confirm-consequence { color: #756c65; font-size: 13px; }
+    #admin-confirm-error { color: #8b2e35; font-weight: 700; }
+    #admin-confirm .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    #admin-confirm button { min-height: 38px; border-radius: 999px; padding: 0 16px; font: 600 14px inherit; cursor: pointer; }
+    #admin-confirm-cancel { background: transparent; color: #1d1917; border: 1px solid rgba(29,25,23,.18); }
+    #admin-confirm-accept { background: #8b2e35; color: #fff; border: 0; }
+    #admin-confirm button:disabled { opacity: .55; cursor: progress; }
+    #admin-confirm button:focus-visible { outline: 2px solid #bd9560; outline-offset: 2px; }
     @@media (max-width: 720px) {
         .admin-session, nav.admin-nav { padding-left: 16px; padding-right: 16px; }
+        nav.admin-nav a { padding: 0 12px; }
     }
 </style>
 <div class="admin-session">
@@ -31,13 +67,42 @@
         <button type="submit">Cerrar sesión</button>
     </form>
 </div>
-<nav class="admin-nav">
-    <a href="/admin">Panel</a>
-    <a href="/admin/orders">Pedidos</a>
-    <a href="/admin/customers">Clientes</a>
-    <a href="/admin/payments/reconciliation">Conciliación</a>
+<nav class="admin-nav" aria-label="Secciones de administración">
+    <a href="/admin" aria-current="@Current("/admin")">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        Panel
+    </a>
+    <a href="/admin/orders" aria-current="@Current("/admin/orders")">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h8v11l-1.4-1-1.3 1-1.3-1-1.3 1-1.3-1L4 13.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 6h4M6 8.5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Pedidos
+    </a>
+    <a href="/admin/customers" aria-current="@Current("/admin/customers")">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="5.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.6 12.2c.5-1.8 1.8-2.8 3.4-2.8s2.9 1 3.4 2.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="5.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.4 9.5c1.3.2 2.3 1 2.8 2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Clientes
+    </a>
+    <a href="/admin/payments/reconciliation" aria-current="@Current("/admin/payments/reconciliation")">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8v12.4M5.2 4.2h4.1a1.8 1.8 0 0 1 0 3.6H6.2a1.8 1.8 0 0 0 0 3.6h4.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Conciliación
+    </a>
     @if (User.IsInRole("Administrator"))
     {
-        <a href="/admin/users">Usuarios</a>
+        <a href="/admin/users" aria-current="@Current("/admin/users")">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.2 12.6c.7-2 2.4-3 4.8-3s4.1 1 4.8 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Usuarios
+        </a>
     }
 </nav>
+<div id="admin-confirm" class="admin-confirm" hidden>
+    <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
+        <h2 id="admin-confirm-title">Eliminar</h2>
+        <p id="admin-confirm-message"></p>
+        <p id="admin-confirm-subject" hidden></p>
+        <p id="admin-confirm-consequence" hidden></p>
+        <p id="admin-confirm-error" hidden></p>
+        <div class="confirm-actions">
+            <button type="button" id="admin-confirm-cancel">Cancelar</button>
+            <button type="button" id="admin-confirm-accept">Eliminar</button>
+        </div>
+    </div>
+</div>
+<script src="/js/admin-confirm.js"></script>

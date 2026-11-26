@@ -11,6 +11,9 @@ namespace DominioDeLaSierra.Api.Pages.Admin.Customers;
 [Authorize(Policy = AdminAuthOptions.PanelPolicy)]
 public sealed class CustomerListModel(IAdminCustomers customers) : PageModel
 {
+    public string CustomerHref(string key) =>
+        AdminReturn.Detail("/admin/customers/" + key, "/admin/customers", Request.QueryString.Value);
+
     [BindProperty(SupportsGet = true)]
     public string? Search { get; set; }
 

@@ -1,0 +1,46 @@
+@model DominioDeLaSierra.Api.Pages.Admin.Users.UsersModel
+@using DominioDeLaSierra.Domain
+@if (Model.Items.Count == 0)
+{
+    <tr>
+        <td class="empty-row" colspan="7">Ningún usuario coincide con los filtros.</td>
+    </tr>
+}
+else
+{
+    @foreach (var user in Model.Items)
+    {
+        <tr>
+            <td data-label="Nombre de usuario">@user.Username</td>
+            <td data-label="Nombre">@user.DisplayName</td>
+            <td data-label="Rol">@user.Role</td>
+            <td data-label="Activo"><span class="badge @(user.Active ? "on" : "off")">@(user.Active ? "Sí" : "No")</span></td>
+            <td data-label="Creado">@user.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+            <td data-label="Último acceso">@(user.LastLoginAt is null ? "—" : user.LastLoginAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</td>
+            <td class="actions" data-label="Acciones">
+                <form class="action-line" method="post" asp-page-handler="ChangeRole" asp-route-userQuery="@Model.UserQuery" asp-route-userRole="@Model.UserRole" asp-route-userActive="@Model.UserActive">
+                    <span>Rol</span>
+                    <input type="hidden" name="UserId" value="@user.Id" />
+                    <select name="Role">
+                        <option value="Administrator" selected="@(user.Role == AdminRole.Administrator ? "selected" : null)">Administrator</option>
+                        <option value="Manager" selected="@(user.Role == AdminRole.Manager ? "selected" : null)">Manager</option>
+                        <option value="Viewer" selected="@(user.Role == AdminRole.Viewer ? "selected" : null)">Viewer</option>
+                    </select>
+                    <button type="submit">Guardar</button>
+                </form>
+                <form class="action-line" method="post" asp-page-handler="ChangePassword" asp-route-userQuery="@Model.UserQuery" asp-route-userRole="@Model.UserRole" asp-route-userActive="@Model.UserActive">
+                    <span>Contraseña</span>
+                    <input type="hidden" name="UserId" value="@user.Id" />
+                    <input type="password" name="NewPassword" autocomplete="new-password" placeholder="Nueva contraseña" required minlength="@AdminAccountRules.NewPasswordMinLength" maxlength="@AdminAccountRules.PasswordMaxLength" />
+                    <button type="submit">Cambiar</button>
+                </form>
+                <form class="action-line action-state" method="post" asp-page-handler="SetActive" asp-route-userQuery="@Model.UserQuery" asp-route-userRole="@Model.UserRole" asp-route-userActive="@Model.UserActive">
+                    <span>Estado</span>
+                    <input type="hidden" name="UserId" value="@user.Id" />
+                    <input type="hidden" name="Active" value="@(user.Active ? "false" : "true")" />
+                    <button class="state" type="submit">@(user.Active ? "Desactivar" : "Activar")</button>
+                </form>
+            </td>
+        </tr>
+    }
+}

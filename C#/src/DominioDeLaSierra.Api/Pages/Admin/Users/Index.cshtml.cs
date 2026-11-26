@@ -34,6 +34,15 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
     [BindProperty]
     public string NewPassword { get; set; } = string.Empty;
 
+    [BindProperty(SupportsGet = true, Name = "userQuery")]
+    public string? UserQuery { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "userRole")]
+    public string? UserRole { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "userActive")]
+    public string? UserActive { get; set; }
+
     [TempData]
     public string? StatusMessage { get; set; }
 
@@ -51,6 +60,17 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
         return Page();
     }
 
+    public async Task<IActionResult> OnGetRowsAsync(CancellationToken cancellationToken)
+    {
+        if (RejectUnlessAdministrator() is { } denied)
+        {
+            return denied;
+        }
+
+        await LoadAsync(cancellationToken);
+        return Partial("_UserFragment", this);
+    }
+
     public async Task<IActionResult> OnPostCreateAsync(CancellationToken cancellationToken)
     {
         if (RejectUnlessAdministrator() is { } denied)
@@ -61,7 +81,7 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
         if (!AdminPostedValues.TryReadRole(ModelState, "CreateInput.Role", out var role))
         {
             ErrorMessage = "El rol no es válido.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         try
@@ -84,7 +104,7 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
             ErrorMessage = exception.Message;
         }
 
-        return RedirectToPage();
+        return BackToList();
     }
 
     public async Task<IActionResult> OnPostChangeRoleAsync(CancellationToken cancellationToken)
@@ -97,13 +117,13 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
         if (!AdminPostedValues.TryReadGuid(ModelState, nameof(UserId), UserId, out var userId))
         {
             ErrorMessage = "El usuario no es válido.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         if (!AdminPostedValues.TryReadRole(ModelState, nameof(Role), out var role))
         {
             ErrorMessage = "El rol no es válido.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         try
@@ -116,7 +136,7 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
             ErrorMessage = exception.Message;
         }
 
-        return RedirectToPage();
+        return BackToList();
     }
 
     public async Task<IActionResult> OnPostSetActiveAsync(CancellationToken cancellationToken)
@@ -129,13 +149,13 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
         if (!AdminPostedValues.TryReadGuid(ModelState, nameof(UserId), UserId, out var userId))
         {
             ErrorMessage = "El usuario no es válido.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         if (!AdminPostedValues.TryReadBool(ModelState, nameof(Active), out var active))
         {
             ErrorMessage = "No se ha podido actualizar el estado del usuario.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         try
@@ -148,7 +168,7 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
             ErrorMessage = exception.Message;
         }
 
-        return RedirectToPage();
+        return BackToList();
     }
 
     public async Task<IActionResult> OnPostChangePasswordAsync(CancellationToken cancellationToken)
@@ -161,13 +181,13 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
         if (!AdminPostedValues.TryReadGuid(ModelState, nameof(UserId), UserId, out var userId))
         {
             ErrorMessage = "El usuario no es válido.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         if (AdminPostedValues.HasBindingError(ModelState, nameof(NewPassword)))
         {
             ErrorMessage = "La contraseña no es válida.";
-            return RedirectToPage();
+            return BackToList();
         }
 
         try
@@ -182,12 +202,46 @@ public sealed class UsersModel(IAdminUserManagement users) : PageModel
             ErrorMessage = exception.Message;
         }
 
-        return RedirectToPage();
+        return BackToList();
+    }
+
+    private IActionResult BackToList()
+    {
+        return RedirectToPage(new
+        {
+            userQuery = string.IsNullOrWhiteSpace(UserQuery) ? null : UserQuery.Trim(),
+            userRole = string.IsNullOrWhiteSpace(UserRole) ? null : UserRole.Trim(),
+            userActive = string.IsNullOrWhiteSpace(UserActive) ? null : UserActive.Trim()
+        });
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        Items = await users.ListAsync(cancellationToken);
+        var all = await users.ListAsync(cancellationToken);
+        IEnumerable<AdminUserListItem> filtered = all;
+        var text = UserQuery?.Trim();
+        if (!string.IsNullOrEmpty(text))
+        {
+            filtered = filtered.Where(item =>
+                item.Username.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || item.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (Enum.TryParse<AdminRole>(UserRole, ignoreCase: true, out var role) && Enum.IsDefined(role))
+        {
+            filtered = filtered.Where(item => item.Role == role);
+        }
+
+        if (string.Equals(UserActive, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(item => item.Active);
+        }
+        else if (string.Equals(UserActive, "false", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(item => !item.Active);
+        }
+
+        Items = filtered.ToArray();
     }
 
     private IActionResult? RejectUnlessAdministrator()

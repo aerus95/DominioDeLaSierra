@@ -22,6 +22,8 @@ public sealed class DetailModel(
 
     public InvoicePanel? Billing { get; private set; }
 
+    public string BackUrl => AdminReturn.List("/admin/orders", Request.Query["return"].ToString());
+
     [TempData]
     public string? StatusMessage { get; set; }
 

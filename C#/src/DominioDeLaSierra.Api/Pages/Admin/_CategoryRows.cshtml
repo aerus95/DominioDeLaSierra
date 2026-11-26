@@ -20,12 +20,6 @@
                             data-slug="@category.Slug"
                             data-parent="@category.ParentCategoryId"
                             data-active="@(category.Active ? "true" : "false")">Editar</button>
-                    <button type="button" class="edit-button js-toggle-category"
-                            data-id="@category.Id"
-                            data-name="@category.Name"
-                            data-slug="@category.Slug"
-                            data-parent="@category.ParentCategoryId"
-                            data-active="@(category.Active ? "true" : "false")">@(category.Active ? "Desactivar" : "Activar")</button>
                     <button type="button" class="edit-button danger js-delete-category"
                             data-id="@category.Id"
                             data-name="@category.Name">Eliminar</button>

@@ -18,8 +18,6 @@
         header p { margin: 0 0 6px; letter-spacing: .18em; text-transform: uppercase; font-size: 11px; color: var(--gold); }
         header h1 { margin: 0; font-weight: 500; font-size: 28px; }
         header small { display: block; margin-top: 8px; opacity: .75; }
-        nav { padding: 12px 32px; background: #2d1519; }
-        nav a { color: #e8d7b8; margin-right: 18px; text-decoration: none; font-size: 13px; }
         .wrap { padding: 28px 32px 48px; }
         .flash { padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; }
         .flash.ok { background: #e7f3ea; color: var(--ok); }
@@ -94,7 +92,10 @@
         .edit-card { width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; }
         .kind-line { margin: 0 0 8px; }
         .form-error { margin: 0 0 12px; }
-        .block-title { margin: 18px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--wine); }
+        .block-title { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--wine); }
+        .form-group { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+        .help { margin: 4px 0 0; color: #756c65; font-size: 12px; }
+        .product-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
         .component-row, .component-head { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 8px; align-items: center; }
         .component-head { margin-top: 8px; font-size: 12px; font-weight: 600; }
         .component-row { margin-top: 8px; }
@@ -185,7 +186,6 @@
                 {
                     <input type="hidden" name="productActive" value="@Model.ProductActiveValue" />
                 }
-                <button type="submit">Filtrar</button>
                 <a class="clear-link" id="clear-category-filters" href="@Model.ClearCategoryFiltersUrl">Limpiar filtros</a>
             </form>
             <div class="live-results">
@@ -263,7 +263,6 @@
                 {
                     <input type="hidden" name="categoryParent" value="@Model.CategoryParentValue" />
                 }
-                <button type="submit">Filtrar</button>
                 <a class="clear-link" id="clear-product-filters" href="@Model.ClearProductFiltersUrl">Limpiar filtros</a>
             </form>
             <div class="live-results">
@@ -275,7 +274,7 @@
                         <th class="col-text">Referencia</th><th class="col-text">Nombre</th><th class="col-center">Tipo</th><th class="col-center">Categoría</th><th class="col-center">Precio</th><th class="col-center">IVA</th><th class="col-center">Stock</th><th class="col-center">Estado</th><th class="col-center">Actualizado</th>
                         @if (Model.CanWrite)
                         {
-                            <th class="col-center">Editar</th>
+                            <th class="col-center">Acciones</th>
                         }
                         <th class="col-center">Imagen</th>
                     </tr>
@@ -353,72 +352,59 @@
                 </div>
                 <form id="product-form" method="post" enctype="multipart/form-data" asp-page-handler="CreateProduct" data-candidates-url="@Url.Page(null, pageHandler: "ProductCandidates")">
                     <p id="product-error" class="err-text form-error" hidden></p>
-                    <p class="muted">El listado público solo muestra productos y categorías activos.</p>
-                    <label for="create-kind">Tipo de producto</label>
-                    <select asp-for="InputProduct.Kind" id="create-kind">
-                        <option value="Standard">Estándar</option>
-                        <option value="Wine">Vino</option>
-                        <option value="Pack">Pack</option>
-                    </select>
-                    <h3 class="block-title">Datos generales</h3>
-                    <div class="row">
-                        <div>
-                            <label asp-for="InputProduct.Reference">Referencia</label>
-                            <input asp-for="InputProduct.Reference" required maxlength="@CatalogLimits.ProductReferenceMaxLength" placeholder="CRZ-002" />
+                    <p class="muted">Los campos con asterisco son obligatorios. El listado público solo muestra productos y categorías activos.</p>
+                    <section class="form-group">
+                        <h3 class="block-title">Información general</h3>
+                        <label for="create-kind">Tipo de producto</label>
+                        <select asp-for="InputProduct.Kind" id="create-kind" required>
+                            <option value="Standard">Estándar</option>
+                            <option value="Wine">Vino</option>
+                            <option value="Pack">Pack</option>
+                        </select>
+                        <p class="help">El tipo queda fijo después de crear el producto. Un vino guarda añada, uva y graduación. Un pack no tiene stock propio.</p>
+                        <div class="row">
+                            <div>
+                                <label asp-for="InputProduct.Reference">Referencia *</label>
+                                <input asp-for="InputProduct.Reference" required maxlength="@CatalogLimits.ProductReferenceMaxLength" placeholder="CRZ-002" />
+                            </div>
+                            <div>
+                                <label asp-for="InputProduct.CategoryId">Categoría *</label>
+                                <select asp-for="InputProduct.CategoryId" required>
+                                    <option value="">Selecciona…</option>
+                                    @foreach (var category in Model.Categories)
+                                    {
+                                        <option value="@category.Id">@category.Name (@category.Slug)</option>
+                                    }
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label asp-for="InputProduct.CategoryId">Categoría</label>
-                            <select asp-for="InputProduct.CategoryId" required>
-                                <option value="">Selecciona…</option>
-                                @foreach (var category in Model.Categories)
-                                {
-                                    <option value="@category.Id">@category.Name (@category.Slug)</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <label asp-for="InputProduct.Name">Nombre</label>
-                    <input asp-for="InputProduct.Name" required maxlength="@CatalogLimits.ProductNameMaxLength" />
-                    <label asp-for="InputProduct.Slug">Slug (opcional)</label>
-                    <input asp-for="InputProduct.Slug" maxlength="@CatalogLimits.ProductSlugMaxLength" placeholder="vino-reserva" />
-                    <label asp-for="InputProduct.Description">Descripción</label>
-                    <textarea asp-for="InputProduct.Description" maxlength="@CatalogLimits.ProductDescriptionMaxLength"></textarea>
-                    <div class="row">
-                        <div>
-                            <label asp-for="InputProduct.Price">Precio (€)</label>
-                            <input asp-for="InputProduct.Price" required maxlength="16" inputmode="decimal" placeholder="18,90" />
-                        </div>
-                        <div>
-                            <label asp-for="InputProduct.VatRate">IVA (%)</label>
-                            <input asp-for="InputProduct.VatRate" required maxlength="6" inputmode="decimal" />
-                        </div>
-                    </div>
-                    <label class="check"><input asp-for="InputProduct.Active" /> Activo en el catálogo público</label>
-                    <div id="create-wine" hidden>
-                        <h3 class="block-title">Datos del vino</h3>
+                        <label asp-for="InputProduct.Name">Nombre *</label>
+                        <input asp-for="InputProduct.Name" required maxlength="@CatalogLimits.ProductNameMaxLength" />
+                        <label asp-for="InputProduct.Slug">Slug</label>
+                        <input asp-for="InputProduct.Slug" maxlength="@CatalogLimits.ProductSlugMaxLength" placeholder="vino-reserva" />
+                        <p class="help">Opcional. Si lo dejas vacío se genera a partir del nombre. Forma la URL pública /vinos/slug.</p>
+                        <label asp-for="InputProduct.Description">Descripción</label>
+                        <textarea asp-for="InputProduct.Description" maxlength="@CatalogLimits.ProductDescriptionMaxLength"></textarea>
+                        <label class="check"><input asp-for="InputProduct.Active" /> Activo en el catálogo público</label>
+                    </section>
+                    <section id="create-wine" class="form-group" hidden>
+                        <h3 class="block-title">Características del producto</h3>
                         <div class="row">
                             <div>
                                 <label asp-for="InputProduct.Vintage">Añada</label>
                                 <input asp-for="InputProduct.Vintage" maxlength="@CatalogLimits.WineVintageMaxLength" />
                             </div>
                             <div>
-                                <label asp-for="InputProduct.Grape">Uva</label>
+                                <label asp-for="InputProduct.Grape">Variedad de uva</label>
                                 <input asp-for="InputProduct.Grape" maxlength="@CatalogLimits.WineGrapeMaxLength" />
                             </div>
                         </div>
-                        <label asp-for="InputProduct.Alcohol">Graduación alcohólica (%)</label>
+                        <label asp-for="InputProduct.Alcohol">Grado alcohólico (%)</label>
                         <input asp-for="InputProduct.Alcohol" maxlength="6" inputmode="decimal" placeholder="13,50" />
-                    </div>
-                    <div id="create-inventory">
-                        <h3 class="block-title">Inventario</h3>
-                        <div id="create-stock">
-                            <label asp-for="InputProduct.InitialStock">Stock inicial</label>
-                            <input asp-for="InputProduct.InitialStock" type="number" inputmode="numeric" min="0" max="@InventoryLimits.MaxStockQuantity" step="1" />
-                        </div>
-                        <p id="create-derived" class="derived-note" hidden>Stock: <strong>Derivado</strong></p>
-                    </div>
-                    <div id="create-pack" hidden>
-                        <h3 class="block-title">Composición del pack</h3>
+                    </section>
+                    <section id="create-pack" class="form-group" hidden>
+                        <h3 class="block-title">Características del producto</h3>
+                        <p class="help">Un pack se compone de vinos o productos estándar. Su disponibilidad se calcula a partir de esos componentes.</p>
                         <div class="component-head">
                             <span>Producto</span>
                             <span>Cantidad</span>
@@ -427,9 +413,33 @@
                         <div id="create-components"></div>
                         <button type="button" id="create-add-component">+ Añadir producto</button>
                         <input type="hidden" asp-for="InputProduct.ComponentsJson" id="create-components-json" />
-                    </div>
-                    <div id="create-image">
-                        <h3 class="block-title">Imagen principal</h3>
+                    </section>
+                    <section class="form-group">
+                        <h3 class="block-title">Precio y fiscalidad</h3>
+                        <div class="row">
+                            <div>
+                                <label asp-for="InputProduct.Price">Precio (€) *</label>
+                                <input asp-for="InputProduct.Price" required maxlength="16" inputmode="decimal" placeholder="18,90" />
+                            </div>
+                            <div>
+                                <label asp-for="InputProduct.VatRate">IVA (%) *</label>
+                                <input asp-for="InputProduct.VatRate" required maxlength="6" inputmode="decimal" />
+                            </div>
+                        </div>
+                        <p class="help">El precio es el importe con IVA. No hay otro dato fiscal en el producto.</p>
+                    </section>
+                    <section id="create-inventory" class="form-group">
+                        <h3 class="block-title">Stock y disponibilidad</h3>
+                        <div id="create-stock">
+                            <label asp-for="InputProduct.InitialStock">Stock inicial</label>
+                            <input asp-for="InputProduct.InitialStock" type="number" inputmode="numeric" min="0" max="@InventoryLimits.MaxStockQuantity" step="1" />
+                            <p class="help">Solo el alta inicial. Los ajustes posteriores se hacen al editar el producto.</p>
+                        </div>
+                        <p id="create-derived" class="derived-note" hidden>Stock: <strong>Derivado</strong> de los componentes. Un pack no guarda existencias propias.</p>
+                    </section>
+                    <section id="create-image" class="form-group">
+                        <h3 class="block-title">Imágenes</h3>
+                        <p class="help">Una imagen principal, en JPEG, PNG o WebP.</p>
                         <input id="create-image-file" class="image-file" type="file" name="primaryImage" accept="image/jpeg,image/png,image/webp" />
                         <div id="create-image-empty">
                             <button type="button" id="create-image-pick">Seleccionar imagen</button>
@@ -441,7 +451,7 @@
                                 <button type="button" id="create-image-clear">Quitar</button>
                             </div>
                         </div>
-                    </div>
+                    </section>
                     <div class="modal-actions">
                         <button type="button" class="quiet" data-close-product>Cancelar</button>
                         <button type="submit" id="product-save">Crear producto</button>
@@ -483,64 +493,80 @@
                 <p id="edit-loading" class="muted">Cargando la ficha…</p>
                 <p id="edit-error" class="err-text form-error" hidden></p>
                 <form id="edit-form" novalidate hidden data-save-url="@Url.Page(null, pageHandler: "EditProduct")">
-                    <p class="kind-line">Tipo: <strong id="edit-kind"></strong></p>
-                    <div class="row">
-                        <div>
-                            <label for="edit-reference">Referencia</label>
-                            <input id="edit-reference" maxlength="@CatalogLimits.ProductReferenceMaxLength" />
+                    <section class="form-group">
+                        <h3 class="block-title">Información general</h3>
+                        <p class="kind-line">Tipo: <strong id="edit-kind"></strong></p>
+                        <p class="help">El tipo no se modifica al guardar. Referencia, nombre, slug, descripción, categoría y estado sí.</p>
+                        <div class="row">
+                            <div>
+                                <label for="edit-reference">Referencia *</label>
+                                <input id="edit-reference" maxlength="@CatalogLimits.ProductReferenceMaxLength" required />
+                            </div>
+                            <div>
+                                <label for="edit-category">Categoría *</label>
+                                <select id="edit-category" required>
+                                    <option value="">Selecciona…</option>
+                                    @foreach (var category in Model.Categories)
+                                    {
+                                        <option value="@category.Id">@category.Name (@category.Slug)</option>
+                                    }
+                                </select>
+                            </div>
                         </div>
-                        <div>
-                            <label for="edit-category">Categoría</label>
-                            <select id="edit-category">
-                                <option value="">Selecciona…</option>
-                                @foreach (var category in Model.Categories)
-                                {
-                                    <option value="@category.Id">@category.Name (@category.Slug)</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <label for="edit-name">Nombre</label>
-                    <input id="edit-name" maxlength="@CatalogLimits.ProductNameMaxLength" />
-                    <label for="edit-slug">Slug (opcional)</label>
-                    <input id="edit-slug" maxlength="@CatalogLimits.ProductSlugMaxLength" />
-                    <label for="edit-description">Descripción</label>
-                    <textarea id="edit-description" maxlength="@CatalogLimits.ProductDescriptionMaxLength"></textarea>
-                    <div class="row">
-                        <div>
-                            <label for="edit-price">Precio (€)</label>
-                            <input id="edit-price" maxlength="16" inputmode="decimal" />
-                        </div>
-                        <div>
-                            <label for="edit-vat">IVA (%)</label>
-                            <input id="edit-vat" maxlength="6" inputmode="decimal" />
-                        </div>
-                    </div>
-                    <div id="edit-wine" hidden>
+                        <label for="edit-name">Nombre *</label>
+                        <input id="edit-name" maxlength="@CatalogLimits.ProductNameMaxLength" required />
+                        <label for="edit-slug">Slug</label>
+                        <input id="edit-slug" maxlength="@CatalogLimits.ProductSlugMaxLength" />
+                        <p class="help">Cambiar el slug cambia la URL pública /vinos/slug.</p>
+                        <label for="edit-description">Descripción</label>
+                        <textarea id="edit-description" maxlength="@CatalogLimits.ProductDescriptionMaxLength"></textarea>
+                        <label class="check"><input id="edit-active" type="checkbox" /> Activo en el catálogo público</label>
+                    </section>
+                    <section id="edit-wine" class="form-group" hidden>
+                        <h3 class="block-title">Características del producto</h3>
                         <div class="row">
                             <div>
                                 <label for="edit-vintage">Añada</label>
                                 <input id="edit-vintage" maxlength="@CatalogLimits.WineVintageMaxLength" />
                             </div>
                             <div>
-                                <label for="edit-grape">Uva</label>
+                                <label for="edit-grape">Variedad de uva</label>
                                 <input id="edit-grape" maxlength="@CatalogLimits.WineGrapeMaxLength" />
                             </div>
                         </div>
                         <label for="edit-alcohol">Grado alcohólico (%)</label>
                         <input id="edit-alcohol" maxlength="6" inputmode="decimal" />
-                    </div>
-                    <div id="edit-stock" hidden>
-                        <label id="edit-stock-label" for="edit-stock-input">Stock actual</label>
-                        <input id="edit-stock-input" type="number" inputmode="numeric" min="0" max="@InventoryLimits.MaxStockQuantity" step="1" />
-                    </div>
-                    <div id="edit-pack" hidden>
-                        <p class="kind-line">Stock: <strong>Derivado</strong></p>
+                    </section>
+                    <section id="edit-pack" class="form-group" hidden>
+                        <h3 class="block-title">Características del producto</h3>
+                        <p class="kind-line">Stock: <strong>Derivado</strong> de los componentes.</p>
                         <label>Composición</label>
                         <div id="edit-components"></div>
                         <button type="button" id="edit-add-component">Añadir componente</button>
-                    </div>
-                    <label class="check"><input id="edit-active" type="checkbox" /> Activo en el catálogo público</label>
+                    </section>
+                    <section class="form-group">
+                        <h3 class="block-title">Precio y fiscalidad</h3>
+                        <div class="row">
+                            <div>
+                                <label for="edit-price">Precio (€) *</label>
+                                <input id="edit-price" maxlength="16" inputmode="decimal" required />
+                            </div>
+                            <div>
+                                <label for="edit-vat">IVA (%) *</label>
+                                <input id="edit-vat" maxlength="6" inputmode="decimal" required />
+                            </div>
+                        </div>
+                    </section>
+                    <section id="edit-stock" class="form-group" hidden>
+                        <h3 class="block-title">Stock y disponibilidad</h3>
+                        <label id="edit-stock-label" for="edit-stock-input">Stock actual</label>
+                        <input id="edit-stock-input" type="number" inputmode="numeric" min="0" max="@InventoryLimits.MaxStockQuantity" step="1" />
+                        <p class="help">Guardar un valor distinto crea un ajuste de inventario. Las reservas existentes no se borran.</p>
+                    </section>
+                    <section class="form-group">
+                        <h3 class="block-title">Imágenes</h3>
+                        <p class="help">La imagen principal se cambia o se quita desde la columna Imagen del listado. Guardar esta ficha no la modifica.</p>
+                    </section>
                     <div class="modal-actions">
                         <button type="button" class="quiet" data-close-edit>Cancelar</button>
                         <button type="submit" id="edit-save">Guardar</button>
@@ -562,6 +588,47 @@
             const productRows = document.getElementById('product-rows');
             if (productRows) {
                 productRows.addEventListener('click', function (event) {
+                    const removeProduct = event.target.closest('.js-delete-product');
+                    if (removeProduct && window.AdminConfirm) {
+                        const name = removeProduct.getAttribute('data-name') || 'este producto';
+                        window.AdminConfirm.open({
+                            title: 'Eliminar producto',
+                            message: 'Se va a eliminar este producto del catálogo.',
+                            subject: name,
+                            consequence: 'Si aparece en pedidos, en un pack o tiene movimientos de stock distintos del alta, se conservará. En ese caso puedes desactivarlo desde Editar. La acción predeterminada es cancelar.',
+                            onConfirm: function () {
+                                const body = new FormData();
+                                body.append('productId', removeProduct.getAttribute('data-id') || '');
+                                removeProduct.disabled = true;
+                                return postJson(productDeleteUrl, body).then(function (result) {
+                                    if (result.ok) {
+                                        window.location.assign(window.location.href);
+                                        return { ok: true };
+                                    }
+                                    removeProduct.disabled = false;
+                                    return { ok: false, message: result.message || 'No se ha podido eliminar el producto.' };
+                                });
+                            }
+                        });
+                        return;
+                    }
+                    const removeImage = event.target.closest('.js-delete-image');
+                    if (removeImage && window.AdminConfirm) {
+                        const form = removeImage.form;
+                        const name = removeImage.getAttribute('data-name') || 'este producto';
+                        window.AdminConfirm.open({
+                            title: 'Eliminar imagen',
+                            message: 'Se va a quitar la imagen principal.',
+                            subject: name,
+                            consequence: 'El producto sigue en el catálogo. Solo se borra su imagen.',
+                            onConfirm: function () {
+                                removeImage.disabled = true;
+                                form.submit();
+                                return { ok: true };
+                            }
+                        });
+                        return;
+                    }
                     const light = event.target.closest('[data-open-lightbox]');
                     if (light) {
                         lightboxImg.src = light.getAttribute('data-full');
@@ -718,6 +785,28 @@
             const categoryCreateAction = categoryForm ? categoryForm.action : '';
             const categoryIdField = document.getElementById('category-id');
             const categoryDeleteUrl = '@Url.Page(null, pageHandler: "DeleteCategory")';
+            const productDeleteUrl = '@Url.Page(null, pageHandler: "DeleteProduct")';
+
+            function antiforgeryToken() {
+                const tokenInput = document.querySelector('#page-antiforgery input[name="__RequestVerificationToken"]');
+                return tokenInput ? tokenInput.value : '';
+            }
+
+            function postJson(url, body) {
+                body.append('__RequestVerificationToken', antiforgeryToken());
+                return fetch(url, {
+                    method: 'POST',
+                    body: body,
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' }
+                }).then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok && data && data.ok, message: data && data.message };
+                    }).catch(function () {
+                        return { ok: false, message: '' };
+                    });
+                });
+            }
 
             function categoryParentSelect() {
                 return categoryForm ? categoryForm.querySelector('[name="InputCategory.ParentCategoryId"]') : null;
@@ -817,81 +906,27 @@
                         return;
                     }
 
-                    const toggle = event.target.closest('.js-toggle-category');
-                    if (toggle) {
-                        const name = toggle.getAttribute('data-name') || 'esta categoría';
-                        const isActive = toggle.getAttribute('data-active') === 'true';
-                        if (isActive && !window.confirm('Desactivar «' + name + '» oculta sus productos y sus categorías descendientes en la tienda pública. Los productos y las subcategorías conservan su estado. ¿Continuar?')) return;
-                        const error = document.getElementById('category-list-error');
-                        const tokenInput = document.querySelector('#page-antiforgery input[name="__RequestVerificationToken"]');
-                        const body = new FormData();
-                        body.append('categoryId', toggle.getAttribute('data-id') || '');
-                        body.append('InputCategory.Name', toggle.getAttribute('data-name') || '');
-                        body.append('InputCategory.Slug', toggle.getAttribute('data-slug') || '');
-                        body.append('InputCategory.ParentCategoryId', toggle.getAttribute('data-parent') || '');
-                        body.append('InputCategory.Active', isActive ? 'false' : 'true');
-                        body.append('__RequestVerificationToken', tokenInput ? tokenInput.value : '');
-                        toggle.disabled = true;
-                        fetch(categoryForm.getAttribute('data-update-url'), {
-                            method: 'POST',
-                            body: body,
-                            credentials: 'same-origin',
-                            headers: { 'Accept': 'application/json' }
-                        }).then(function (response) {
-                            return response.json().then(function (data) {
-                                return { ok: response.ok, data: data };
-                            }).catch(function () {
-                                return { ok: false, data: null };
-                            });
-                        }).then(function (result) {
-                            if (result.ok && result.data && result.data.ok) {
-                                window.location.assign(window.location.href);
-                                return;
-                            }
-                            toggle.disabled = false;
-                            error.textContent = (result.data && result.data.message) || 'No se ha podido cambiar el estado de la categoría.';
-                            error.hidden = false;
-                        }).catch(function () {
-                            toggle.disabled = false;
-                            error.textContent = 'No se ha podido cambiar el estado de la categoría.';
-                            error.hidden = false;
-                        });
-                        return;
-                    }
-
                     const remove = event.target.closest('.js-delete-category');
-                    if (!remove) return;
+                    if (!remove || !window.AdminConfirm) return;
                     const name = remove.getAttribute('data-name') || 'esta categoría';
-                    if (!window.confirm('¿Eliminar la categoría «' + name + '»?')) return;
-                    const error = document.getElementById('category-list-error');
-                    const tokenInput = document.querySelector('#page-antiforgery input[name="__RequestVerificationToken"]');
-                    const body = new FormData();
-                    body.append('categoryId', remove.getAttribute('data-id') || '');
-                    body.append('__RequestVerificationToken', tokenInput ? tokenInput.value : '');
-                    remove.disabled = true;
-                    fetch(categoryDeleteUrl, {
-                        method: 'POST',
-                        body: body,
-                        credentials: 'same-origin',
-                        headers: { 'Accept': 'application/json' }
-                    }).then(function (response) {
-                        return response.json().then(function (data) {
-                            return { ok: response.ok, data: data };
-                        }).catch(function () {
-                            return { ok: false, data: null };
-                        });
-                    }).then(function (result) {
-                        if (result.ok && result.data && result.data.ok) {
-                            window.location.assign(window.location.href);
-                            return;
+                    window.AdminConfirm.open({
+                        title: 'Eliminar categoría',
+                        message: 'Se va a eliminar esta categoría del catálogo.',
+                        subject: name,
+                        consequence: 'Si tiene productos o subcategorías, no se eliminará. Los productos y el historial de pedidos no se borran.',
+                        onConfirm: function () {
+                            const body = new FormData();
+                            body.append('categoryId', remove.getAttribute('data-id') || '');
+                            remove.disabled = true;
+                            return postJson(categoryDeleteUrl, body).then(function (result) {
+                                if (result.ok) {
+                                    window.location.assign(window.location.href);
+                                    return { ok: true };
+                                }
+                                remove.disabled = false;
+                                return { ok: false, message: result.message || 'No se ha podido eliminar la categoría.' };
+                            });
                         }
-                        remove.disabled = false;
-                        error.textContent = (result.data && result.data.message) || 'No se ha podido eliminar la categoría.';
-                        error.hidden = false;
-                    }).catch(function () {
-                        remove.disabled = false;
-                        error.textContent = 'No se ha podido eliminar la categoría.';
-                        error.hidden = false;
                     });
                 });
             }

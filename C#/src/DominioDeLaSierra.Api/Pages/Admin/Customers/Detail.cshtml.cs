@@ -29,6 +29,8 @@ public sealed class CustomerDetailModel(IAdminCustomers customers, IInvoiceIssua
 
     public string Key { get; private set; } = string.Empty;
 
+    public string BackUrl => AdminReturn.List("/admin/customers", Request.Query["return"].ToString());
+
     public AdminCustomerDetail? Customer { get; private set; }
 
     public AdminCustomerOrderPage Orders { get; private set; } = EmptyOrders;

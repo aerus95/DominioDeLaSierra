@@ -7,6 +7,7 @@ using DominioDeLaSierra.Application.Categories.DeleteCategory;
 using DominioDeLaSierra.Application.Categories.UpdateCategory;
 using DominioDeLaSierra.Application.Products.ClearPrimaryImage;
 using DominioDeLaSierra.Application.Products.CreateProduct;
+using DominioDeLaSierra.Application.Products.DeleteProduct;
 using DominioDeLaSierra.Application.Products.ImportProducts;
 using DominioDeLaSierra.Application.Products.SetPrimaryImage;
 using DominioDeLaSierra.Application.Products.UpdateProduct;
@@ -30,7 +31,8 @@ public sealed class IndexModel(
     IClearProductPrimaryImage clearPrimaryImage,
     IValidateProductImport validateProductImport,
     IImportProducts importProducts,
-    IUpdateProduct updateProduct) : PageModel
+    IUpdateProduct updateProduct,
+    IDeleteProduct deleteProduct) : PageModel
 {
     public IReadOnlyList<AdminCategoryDto> Categories { get; private set; } = [];
     public AdminListResult<AdminCategoryDto> CategoryResults { get; private set; } = new([], 0);
@@ -281,6 +283,30 @@ public sealed class IndexModel(
         {
             var deleted = await deleteCategory.ExecuteAsync(new DeleteCategoryCommand(id), cancellationToken);
             StatusMessage = $"Categoría «{deleted.Name}» eliminada correctamente.";
+            return new JsonResult(new { ok = true });
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            return JsonFailure(exception.Message, StatusCodes.Status400BadRequest);
+        }
+    }
+
+    public async Task<IActionResult> OnPostDeleteProductAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        if (!CanWrite)
+        {
+            return JsonFailure("No tienes permiso para modificar el catálogo.", StatusCodes.Status403Forbidden);
+        }
+
+        if (!AdminPostedValues.TryReadGuid(ModelState, nameof(productId), productId, out var id))
+        {
+            return JsonFailure("El producto no es válido.", StatusCodes.Status400BadRequest);
+        }
+
+        try
+        {
+            var deleted = await deleteProduct.ExecuteAsync(new DeleteProductCommand(id), cancellationToken);
+            StatusMessage = $"Producto «{deleted.Name}» eliminado correctamente.";
             return new JsonResult(new { ok = true });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)

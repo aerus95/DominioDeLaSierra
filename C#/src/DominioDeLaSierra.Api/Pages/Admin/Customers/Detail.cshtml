@@ -20,8 +20,10 @@
     <partial name="~/Pages/Admin/_AdminHeader.cshtml" />
     <header class="page">
         <p>Dominio de la Sierra · Administración</p>
-        <h1>@(customer?.Contact.DisplayName ?? "Cliente")</h1>
-        <small><a class="back" href="/admin/customers">Volver al listado</a></small>
+        <div class="page-title">
+            <h1>@(customer?.Contact.DisplayName ?? "Cliente")</h1>
+            <a class="back-button" href="@Model.BackUrl">Volver a clientes</a>
+        </div>
     </header>
     <div class="wrap">
         @if (customer is null || metrics is null)

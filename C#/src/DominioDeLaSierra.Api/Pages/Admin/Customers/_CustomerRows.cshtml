@@ -65,8 +65,8 @@
                     var metrics = item.Metrics;
                     <tr>
                         <td class="identity">
-                            <a class="customer-name" href="/admin/customers/@item.RouteKey">@item.DisplayName</a>
-                            <a class="detail-link" href="/admin/customers/@item.RouteKey">Ver ficha</a>
+                            <a class="customer-name" href="@Model.CustomerHref(item.RouteKey)">@item.DisplayName</a>
+                            <a class="detail-link" href="@Model.CustomerHref(item.RouteKey)">Ver ficha</a>
                             <div class="marks">
                                 @if (metrics.TestOrderCount > 0)
                                 {

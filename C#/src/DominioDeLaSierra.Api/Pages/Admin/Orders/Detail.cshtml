@@ -18,8 +18,10 @@
     <partial name="~/Pages/Admin/_AdminHeader.cshtml" />
     <header class="page">
         <p>Dominio de la Sierra · Administración</p>
-        <h1>@(order?.Number ?? "Pedido")</h1>
-        <small><a class="back" href="/admin/orders">Volver al listado</a></small>
+        <div class="page-title">
+            <h1>@(order?.Number ?? "Pedido")</h1>
+            <a class="back-button" href="@Model.BackUrl">Volver a pedidos</a>
+        </div>
     </header>
     <div class="wrap">
         <form hidden>@Html.AntiForgeryToken()</form>
@@ -42,11 +44,59 @@
         {
             <section class="card">
                 <h2>Resumen</h2>
-                <dl class="facts">
+                <dl class="facts summary-facts">
                     <div><dt>Número</dt><dd>@order.Number</dd></div>
                     <div><dt>Fecha de creación</dt><dd>@OrderPresentation.When(order.CreatedAt)</dd></div>
                     <div><dt>Estado</dt><dd><span class="badge @OrderPresentation.StatusClass(order.Status)">@OrderPresentation.Status(order.Status)</span></dd></div>
                     <div><dt>Preparación</dt><dd><span class="badge @OrderPresentation.FulfillmentClass(order.FulfillmentStatus)">@OrderPresentation.Fulfillment(order.FulfillmentStatus)</span></dd></div>
+                    @if (Model.CanWrite && Model.Billing is not null)
+                    {
+                        var billing = Model.Billing;
+                        <div class="summary-billing">
+                            <dt>Facturación</dt>
+                            <dd>
+                                @if (billing.Issued)
+                                {
+                                    <dl class="facts">
+                                        <div><dt>Número</dt><dd>@billing.FullNumber</dd></div>
+                                        <div><dt>Fecha de emisión</dt><dd>@OrderPresentation.When(billing.IssuedAt!.Value)</dd></div>
+                                    </dl>
+                                    @if (billing.Fictional)
+                                    {
+                                        <p class="muted">Documento ficticio de pruebas. No es una factura fiscal.</p>
+                                    }
+                                    <p class="muted issue-note">La factura ya está emitida. Descargar no crea otra.</p>
+                                    <form method="post" asp-page-handler="DownloadInvoice" asp-route-id="@order.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit">@billing.ActionLabel</button>
+                                    </form>
+                                }
+                                else if (billing.CanIssue)
+                                {
+                                    @if (!string.IsNullOrWhiteSpace(billing.Notice))
+                                    {
+                                        <p class="muted">@billing.Notice</p>
+                                    }
+                                    <p class="muted issue-note">Esta descarga emite el documento si todavía no existe. No es solo una consulta.</p>
+                                    <form method="post" asp-page-handler="DownloadInvoice" asp-route-id="@order.Id">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit">@billing.ActionLabel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    @if (!string.IsNullOrWhiteSpace(billing.Notice))
+                                    {
+                                        <p class="muted">@billing.Notice</p>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(billing.ActionLabel))
+                                    {
+                                        <button type="button" disabled>@billing.ActionLabel</button>
+                                    }
+                                }
+                            </dd>
+                        </div>
+                    }
                 </dl>
             </section>
 
@@ -219,50 +269,6 @@
                 }
             </section>
 
-            @if (Model.CanWrite && Model.Billing is not null)
-            {
-                var billing = Model.Billing;
-                <section class="card billing">
-                    <h2>Facturación</h2>
-                    @if (billing.Issued)
-                    {
-                        <dl class="facts">
-                            <div><dt>Número</dt><dd>@billing.FullNumber</dd></div>
-                            <div><dt>Fecha de emisión</dt><dd>@OrderPresentation.When(billing.IssuedAt!.Value)</dd></div>
-                        </dl>
-                        @if (billing.Fictional)
-                        {
-                            <p class="muted">Documento ficticio de pruebas. No es una factura fiscal.</p>
-                        }
-                        <form method="post" asp-page-handler="DownloadInvoice" asp-route-id="@order.Id">
-                            @Html.AntiForgeryToken()
-                            <button type="submit">@billing.ActionLabel</button>
-                        </form>
-                    }
-                    else if (billing.CanIssue)
-                    {
-                        @if (!string.IsNullOrWhiteSpace(billing.Notice))
-                        {
-                            <p class="muted">@billing.Notice</p>
-                        }
-                        <form method="post" asp-page-handler="DownloadInvoice" asp-route-id="@order.Id">
-                            @Html.AntiForgeryToken()
-                            <button type="submit">@billing.ActionLabel</button>
-                        </form>
-                    }
-                    else
-                    {
-                        @if (!string.IsNullOrWhiteSpace(billing.Notice))
-                        {
-                            <p class="muted">@billing.Notice</p>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(billing.ActionLabel))
-                        {
-                            <button type="button" disabled>@billing.ActionLabel</button>
-                        }
-                    }
-                </section>
-            }
         }
     </div>
 </body>

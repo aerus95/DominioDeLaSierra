@@ -24,8 +24,8 @@
                 {
                     <tr>
                         <td class="order-identity">
-                            <a class="order-link" href="/admin/orders/@order.Id">@order.Number</a>
-                            <a class="detail-link" href="/admin/orders/@order.Id">Ver detalle</a>
+                            <a class="order-link" href="@Model.OrderHref(order.Id)">@order.Number</a>
+                            <a class="detail-link" href="@Model.OrderHref(order.Id)">Ver detalle</a>
                         </td>
                         <td>@OrderPresentation.When(order.CreatedAt)</td>
                         <td>@order.CustomerName</td>

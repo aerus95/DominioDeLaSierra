@@ -163,8 +163,9 @@ public sealed class AdminCatalogFilterTests(PostgresFixture fixture) : DatabaseT
         Assert.Contains("productQuery=rufete", imageForm, StringComparison.Ordinal);
         Assert.Contains("categoryQuery=Visible", imageForm, StringComparison.Ordinal);
         Assert.Contains("window.location.assign(window.location.href)", html, StringComparison.Ordinal);
-        Assert.Contains("class=\"edit-button js-toggle-category\"", html, StringComparison.Ordinal);
-        Assert.Contains("Desactivar", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"edit-button js-toggle-category\"", html, StringComparison.Ordinal);
+        Assert.Contains("js-delete-product", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"admin-confirm\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -232,6 +233,43 @@ public sealed class AdminCatalogFilterTests(PostgresFixture fixture) : DatabaseT
         Assert.DoesNotContain("class=\"edit-button js-toggle-category\"", viewerHtml, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+    }
+
+    [Fact]
+    public async Task Deletes_an_unused_product_and_keeps_one_used_by_a_pack()
+    {
+        await TestCatalog.SeedAsync();
+        var category = await AddCategoryAsync("Sueltos", "sueltos");
+        var now = DateTimeOffset.UtcNow;
+        var loose = await AddProductAsync(category.Id, "SUELTO", "Copa suelta", "Sin historial", ProductKind.Standard, true, now);
+        var component = await AddProductAsync(category.Id, "DENTRO", "Vino del pack", "Componente", ProductKind.Wine, true, now);
+        var pack = await AddProductAsync(category.Id, "CAJA", "Caja corta", "Pack", ProductKind.Pack, true, now);
+        await AddComponentAsync(pack, component);
+
+        using var client = CreateClient();
+        await LoginAsync(client, TestAccounts.AdminUsername);
+        var page = await client.GetAsync("/admin");
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+
+        var deleted = await client.PostAsync("/admin?handler=DeleteProduct", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["productId"] = loose.ToString(),
+            ["__RequestVerificationToken"] = token
+        }));
+        var blocked = await client.PostAsync("/admin?handler=DeleteProduct", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["productId"] = component.ToString(),
+            ["__RequestVerificationToken"] = token
+        }));
+
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        Assert.Contains("\"ok\":true", await deleted.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);
+        await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.False(await db.Products.AnyAsync(product => product.Id == loose));
+        Assert.True(await db.Products.AnyAsync(product => product.Id == component));
     }
 
     [Fact]

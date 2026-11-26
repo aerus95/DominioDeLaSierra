@@ -76,6 +76,47 @@ public sealed class AdminOrderTests(PostgresFixture fixture) : DatabaseTest(fixt
     }
 
     [Fact]
+    public async Task Back_to_orders_uses_the_list_and_drops_the_rows_handler()
+    {
+        await TestCatalog.SeedAsync();
+        var productId = await CreateProductAsync("ADM-BACK");
+        var createdAt = new DateTimeOffset(2026, 10, 9, 9, 0, 0, TimeSpan.Zero);
+        var order = Pending(productId, "DS-BACK-1", "back-order", "Cliente Retorno", createdAt);
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Orders.Add(order);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateClient();
+        await LoginAsync(client, TestAccounts.AdminUsername);
+        var rows = await client.GetStringAsync("/admin/orders?handler=Rows&number=DS-BACK");
+        Assert.Contains($"/admin/orders/{order.Id:D}?return=%2Fadmin%2Forders%3Fnumber%3DDS-BACK", rows, StringComparison.Ordinal);
+        Assert.DoesNotContain("handler", rows, StringComparison.OrdinalIgnoreCase);
+
+        var direct = await client.GetStringAsync($"/admin/orders/{order.Id:D}");
+        Assert.Contains("class=\"back-button\" href=\"/admin/orders\"", direct, StringComparison.Ordinal);
+        Assert.Contains("class=\"summary-billing\"", direct, StringComparison.Ordinal);
+        Assert.Contains("summary-facts", direct, StringComparison.Ordinal);
+
+        var poisoned = Uri.EscapeDataString("/admin/orders?number=DS-BACK&handler=Rows");
+        var detail = await client.GetStringAsync($"/admin/orders/{order.Id:D}?return={poisoned}");
+        Assert.Contains("class=\"back-button\" href=\"/admin/orders?number=DS-BACK\"", detail, StringComparison.Ordinal);
+
+        var external = Uri.EscapeDataString("https://example.com/admin/orders");
+        var rejected = await client.GetStringAsync($"/admin/orders/{order.Id:D}?return={external}");
+        Assert.Contains("class=\"back-button\" href=\"/admin/orders\"", rejected, StringComparison.Ordinal);
+
+        var back = await client.GetAsync("/admin/orders?number=DS-BACK");
+        var backHtml = await back.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, back.StatusCode);
+        Assert.Contains("id=\"order-filters\"", backHtml, StringComparison.Ordinal);
+        Assert.Contains("DS-BACK-1", backHtml, StringComparison.Ordinal);
+        Assert.Contains("nav class=\"admin-nav\"", backHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Shows_the_pack_snapshot_payment_incident_and_shipping_vat()
     {
         await TestCatalog.SeedAsync();
