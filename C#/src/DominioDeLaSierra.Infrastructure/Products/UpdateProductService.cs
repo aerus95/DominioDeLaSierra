@@ -100,7 +100,7 @@ public sealed class UpdateProductService(ApplicationDbContext dbContext) : IUpda
                 throw new InvalidOperationException("El producto no existe.");
             }
 
-            var wine = product.Kind == ProductKind.Wine
+            var wine = product.Kind is ProductKind.Wine or ProductKind.Standard
                 ? await dbContext.Wines.FirstOrDefaultAsync(item => item.ProductId == product.Id, cancellationToken)
                 : null;
             var components = product.Kind == ProductKind.Pack
@@ -177,6 +177,7 @@ public sealed class UpdateProductService(ApplicationDbContext dbContext) : IUpda
                     await AdjustStockAsync(product, command, now, cancellationToken);
                     break;
                 case ProductKind.Standard:
+                    await SyncStandardWineAsync(product, command, cancellationToken);
                     await AdjustStockAsync(product, command, now, cancellationToken);
                     break;
                 case ProductKind.Pack:
@@ -353,6 +354,35 @@ public sealed class UpdateProductService(ApplicationDbContext dbContext) : IUpda
                 component.ProductId,
                 component.Quantity));
         }
+    }
+
+    private async Task SyncStandardWineAsync(
+        Product product,
+        UpdateProductCommand command,
+        CancellationToken cancellationToken)
+    {
+        var vintage = CatalogWine.NormalizeVintage(command.Vintage);
+        var grape = CatalogWine.NormalizeGrape(command.Grape);
+        var alcohol = ReadAlcohol(command.Alcohol);
+        var existing = await dbContext.Wines
+            .FirstOrDefaultAsync(item => item.ProductId == product.Id, cancellationToken);
+        if (vintage is null && grape is null && alcohol is null)
+        {
+            if (existing is not null)
+            {
+                dbContext.Wines.Remove(existing);
+            }
+
+            return;
+        }
+
+        if (existing is null)
+        {
+            dbContext.Wines.Add(new Wine(product.Id, vintage, grape, alcohol));
+            return;
+        }
+
+        existing.Update(vintage, grape, alcohol);
     }
 
     private static decimal? ReadAlcohol(string? text)

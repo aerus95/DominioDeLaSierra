@@ -238,9 +238,8 @@
                     <label for="product-kind">Tipo</label>
                     <select id="product-kind" name="productKind">
                         <option value="">Todos</option>
-                        <option value="Wine" selected="@IndexModel.SelectedAttr(Model.ProductKindValue == "Wine")">Vino</option>
-                        <option value="Pack" selected="@IndexModel.SelectedAttr(Model.ProductKindValue == "Pack")">Pack</option>
                         <option value="Standard" selected="@IndexModel.SelectedAttr(Model.ProductKindValue == "Standard")">Estándar</option>
+                        <option value="Pack" selected="@IndexModel.SelectedAttr(Model.ProductKindValue == "Pack")">Pack</option>
                     </select>
                 </div>
                 <div class="filter-field">
@@ -358,10 +357,9 @@
                         <label for="create-kind">Tipo de producto</label>
                         <select asp-for="InputProduct.Kind" id="create-kind" required>
                             <option value="Standard">Estándar</option>
-                            <option value="Wine">Vino</option>
                             <option value="Pack">Pack</option>
                         </select>
-                        <p class="help">El tipo queda fijo después de crear el producto. Un vino guarda añada, uva y graduación. Un pack no tiene stock propio.</p>
+                        <p class="help">El tipo queda fijo después de crear el producto. Estándar es un producto individual con stock propio y puede guardar añada, uva y graduación. Un pack no tiene stock propio.</p>
                         <div class="row">
                             <div>
                                 <label asp-for="InputProduct.Reference">Referencia *</label>
@@ -937,7 +935,7 @@
             function syncCreateKind() {
                 if (!productForm) return;
                 const kind = document.getElementById('create-kind').value;
-                document.getElementById('create-wine').hidden = kind !== 'Wine';
+                document.getElementById('create-wine').hidden = kind === 'Pack';
                 document.getElementById('create-stock').hidden = kind === 'Pack';
                 document.getElementById('create-derived').hidden = kind !== 'Pack';
                 document.getElementById('create-pack').hidden = kind !== 'Pack';
@@ -1322,9 +1320,8 @@
                     document.getElementById('edit-price').value = data.price || '';
                     document.getElementById('edit-vat').value = data.vatRate || '';
                     document.getElementById('edit-active').checked = !!data.active;
-                    const isWine = data.kind === 'Vino';
                     const isPack = data.kind === 'Pack';
-                    editWine.hidden = !isWine;
+                    editWine.hidden = isPack;
                     editStock.hidden = isPack;
                     editPack.hidden = !isPack;
                     document.getElementById('edit-vintage').value = data.vintage || '';

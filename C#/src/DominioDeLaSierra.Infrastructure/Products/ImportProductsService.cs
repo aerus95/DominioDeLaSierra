@@ -38,6 +38,7 @@ public sealed class ImportProductsService(ApplicationDbContext dbContext) : IImp
             var now = DateTimeOffset.UtcNow;
             foreach (var row in inspection.Batch)
             {
+                var storedKind = row.Kind == ProductKind.Wine ? ProductKind.Standard : row.Kind;
                 dbContext.Products.Add(new Product(
                     row.Id,
                     row.Reference,
@@ -50,9 +51,12 @@ public sealed class ImportProductsService(ApplicationDbContext dbContext) : IImp
                     row.Active,
                     now,
                     now,
-                    row.Kind));
+                    storedKind));
 
-                if (row.Kind == ProductKind.Wine)
+                if (row.Kind == ProductKind.Wine
+                    || row.Vintage is not null
+                    || row.Grape is not null
+                    || row.AlcoholPercent is not null)
                 {
                     dbContext.Wines.Add(new Wine(row.Id, row.Vintage, row.Grape, row.AlcoholPercent));
                 }
@@ -76,7 +80,7 @@ public sealed class ImportProductsService(ApplicationDbContext dbContext) : IImp
                     dbContext,
                     warehouseId.Value,
                     row.Id,
-                    row.Kind,
+                    row.Kind == ProductKind.Wine ? ProductKind.Standard : row.Kind,
                     0,
                     now);
             }

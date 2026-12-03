@@ -361,9 +361,10 @@ public sealed class IndexModel(
                 throw new ArgumentException("El IVA indicado no es válido.");
             }
 
-            if (!AdminPostedValues.TryReadProductKind(ModelState, "InputProduct.Kind", out var kind))
+            if (!AdminPostedValues.TryReadProductKind(ModelState, "InputProduct.Kind", out var kind)
+                || kind is not (ProductKind.Standard or ProductKind.Pack))
             {
-                throw new ArgumentException("El tipo de producto no es válido.");
+                throw new ArgumentException("El tipo de producto debe ser Estándar o Pack.");
             }
 
             var initialStock = 0;

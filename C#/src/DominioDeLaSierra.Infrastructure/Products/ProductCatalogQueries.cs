@@ -54,7 +54,7 @@ public sealed class ProductCatalogQueries(ApplicationDbContext dbContext) : IPro
             : (int)Math.Ceiling(totalItems / (double)query.PageSize);
 
         var items = await products
-            .OrderBy(product => product.Kind == ProductKind.Wine
+            .OrderBy(product => product.Kind == ProductKind.Wine || product.Wine != null
                 ? 0
                 : product.Kind == ProductKind.Pack
                     ? 1
@@ -76,8 +76,9 @@ public sealed class ProductCatalogQueries(ApplicationDbContext dbContext) : IPro
                 product.Category.Slug,
                 product.PrimaryImageUrl,
                 product.Kind == ProductKind.Wine ? "Wine" : product.Kind == ProductKind.Pack ? "Pack" : "Standard",
-                product.Kind == ProductKind.Wine ? product.Wine!.Grape : null,
-                product.Kind == ProductKind.Wine ? product.Wine!.AlcoholPercent : null))
+                product.Wine != null ? product.Wine.Grape : null,
+                product.Wine != null ? product.Wine.AlcoholPercent : null,
+                product.Wine != null ? product.Wine.Vintage : null))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ProductListItemDto>(
@@ -116,8 +117,9 @@ public sealed class ProductCatalogQueries(ApplicationDbContext dbContext) : IPro
                 product.Category.Slug,
                 product.PrimaryImageUrl,
                 product.Kind == ProductKind.Wine ? "Wine" : product.Kind == ProductKind.Pack ? "Pack" : "Standard",
-                product.Kind == ProductKind.Wine ? product.Wine!.Grape : null,
-                product.Kind == ProductKind.Wine ? product.Wine!.AlcoholPercent : null))
+                product.Wine != null ? product.Wine.Grape : null,
+                product.Wine != null ? product.Wine.AlcoholPercent : null,
+                product.Wine != null ? product.Wine.Vintage : null))
             .FirstOrDefaultAsync(cancellationToken);
     }
 

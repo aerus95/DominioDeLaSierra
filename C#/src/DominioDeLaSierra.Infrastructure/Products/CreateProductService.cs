@@ -65,7 +65,7 @@ public sealed class CreateProductService(
             InventoryStock.EnsureQuantity(command.InitialStock);
         }
 
-        if (kind == ProductKind.Wine)
+        if (kind is ProductKind.Wine or ProductKind.Standard)
         {
             vintage = CatalogWine.NormalizeVintage(command.Vintage);
             grape = CatalogWine.NormalizeGrape(command.Grape);
@@ -150,7 +150,9 @@ public sealed class CreateProductService(
                 primaryImageUrl);
 
             dbContext.Products.Add(product);
-            if (kind == ProductKind.Wine)
+            var storesWineProfile = kind == ProductKind.Wine
+                || (kind == ProductKind.Standard && (vintage is not null || grape is not null || alcohol is not null));
+            if (storesWineProfile)
             {
                 dbContext.Wines.Add(new Wine(product.Id, vintage, grape, alcohol));
             }

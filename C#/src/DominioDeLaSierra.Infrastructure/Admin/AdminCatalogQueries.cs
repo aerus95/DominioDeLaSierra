@@ -128,20 +128,23 @@ public sealed class AdminCatalogQueries(ApplicationDbContext dbContext) : IAdmin
         string grape = string.Empty;
         string alcohol = string.Empty;
         decimal? alcoholValue = null;
-        if (product.Kind == ProductKind.Wine)
+        if (product.Kind != ProductKind.Pack)
         {
             var wine = await dbContext.Wines
                 .AsNoTracking()
                 .FirstOrDefaultAsync(item => item.ProductId == product.Id, cancellationToken);
-            if (wine is null)
+            if (product.Kind == ProductKind.Wine && wine is null)
             {
                 throw new InvalidOperationException(CatalogWine.MissingProfileMessage);
             }
 
-            vintage = wine.Vintage ?? string.Empty;
-            grape = wine.Grape ?? string.Empty;
-            alcoholValue = wine.AlcoholPercent;
-            alcohol = wine.AlcoholPercent is { } percent ? FormatAmount(percent) : string.Empty;
+            if (wine is not null)
+            {
+                vintage = wine.Vintage ?? string.Empty;
+                grape = wine.Grape ?? string.Empty;
+                alcoholValue = wine.AlcoholPercent;
+                alcohol = wine.AlcoholPercent is { } percent ? FormatAmount(percent) : string.Empty;
+            }
         }
 
         var components = new List<AdminEditorComponentDto>();
@@ -199,8 +202,8 @@ public sealed class AdminCatalogQueries(ApplicationDbContext dbContext) : IAdmin
                 product.Price,
                 product.VatRate,
                 product.Active,
-                product.Kind == ProductKind.Wine ? NullIfEmpty(vintage) : null,
-                product.Kind == ProductKind.Wine ? NullIfEmpty(grape) : null,
+                NullIfEmpty(vintage),
+                NullIfEmpty(grape),
                 alcoholValue,
                 componentPairs),
             stock,

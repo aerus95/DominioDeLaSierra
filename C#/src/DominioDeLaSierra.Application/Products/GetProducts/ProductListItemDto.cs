@@ -14,4 +14,5 @@ public sealed record ProductListItemDto(
     string? PrimaryImageUrl,
     string Kind,
     string? Grape,
-    decimal? AlcoholPercent);
+    decimal? AlcoholPercent,
+    string? Vintage);
