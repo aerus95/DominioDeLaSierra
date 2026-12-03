@@ -3,6 +3,7 @@ export interface Category {
   name: string;
   slug: string;
   description: string;
+  parentCategoryId?: string | null;
 }
 
 export type ProductKindName = 'Standard' | 'Wine' | 'Pack';

@@ -25,22 +25,32 @@ export function validGroupContact(value: GroupVisitContact): boolean {
     && Number.isSafeInteger(value.approximatePeople) && Number(value.approximatePeople) >= GROUP_MIN_PEOPLE
     && value.privacy === true;
 }
-/** Opens a draft in the visitor's email app; never claims server delivery. */
-export function groupContactMailto(value: GroupVisitContact, context: GroupVisitContext): string {
-  if (!validGroupContact(value)) return '';
-  const body = [
-    'Hola, me gustaría organizar una visita para un grupo grande.',
+export function groupVisitMessage(value: GroupVisitContact, context: GroupVisitContext): string {
+  return [
+    'Buenos días:',
+    '',
+    'Me gustaría solicitar información y disponibilidad para realizar una visita a la bodega Dominio de la Sierra con un grupo de más de seis personas.',
+    '',
+    'A continuación, facilito los datos de la solicitud:',
     '',
     'Nombre: ' + value.name.trim(),
-    'Correo de contacto: ' + value.email.trim(),
+    'Correo electrónico: ' + value.email.trim(),
     'Teléfono: ' + value.phone.trim(),
-    'Personas aproximadas: ' + value.approximatePeople,
-    'Experiencia de interés: ' + context.experience,
-    ...(context.preferredDate ? ['Fecha orientativa: ' + context.preferredDate] : []),
-    ...(context.preferredDate && context.preferredTime ? ['Hora orientativa: ' + context.preferredTime] : []),
+    'Número de personas: ' + value.approximatePeople,
+    'Experiencia seleccionada: ' + context.experience,
+    ...(context.preferredDate ? ['Fecha preferida: ' + context.preferredDate] : []),
+    ...(context.preferredTime ? ['Hora orientativa: ' + context.preferredTime] : []),
     '',
-    'Quedo pendiente de acordar la disponibilidad, el precio y los detalles con la bodega.',
-    'Esta solicitud no confirma una reserva.'
-  ].join('\r\n');
-  return 'mailto:' + GROUP_CONTACT_EMAIL + '?subject=' + encodeURIComponent('Visita de grupo · Dominio de la Sierra') + '&body=' + encodeURIComponent(body);
+    'Quedo pendiente de vuestra respuesta para confirmar la disponibilidad y organizar la visita.',
+    '',
+    'Muchas gracias.',
+    '',
+    'Un saludo,',
+    value.name.trim()
+  ].join('\n');
+}
+
+export function whatsAppLink(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(message);
 }

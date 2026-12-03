@@ -1,27 +1,27 @@
 import { Component, computed, effect, ElementRef, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CatalogService } from '../../core/catalog.service';
 import { CartService } from '../../core/cart.service';
 import { ProductCardComponent } from '../../shared/product-card.component';
+import { QuietOption, QuietSelectComponent } from '../../shared/quiet-select.component';
 
-@Component({ selector: 'ds-shop', standalone: true, imports: [FormsModule, ProductCardComponent], template: `
+@Component({ selector: 'ds-shop', standalone: true, imports: [FormsModule, ProductCardComponent, QuietSelectComponent], template: `
   <section class="page-hero shop-hero"><div class="shop-hero-image" aria-hidden="true"></div><div class="shell shop-hero-content"><p class="eyebrow">La colección</p><h1>Nuestros <em>vinos.</em></h1><p>Botellas nacidas en la Sierra de Francia, listas para encontrar su mesa.</p><div class="shop-hero-notes"><span>Rufete autóctona</span><span>Producción limitada</span><span>Envío desde bodega</span></div></div></section>
   <section class="shell shop-layout section-pad">
     <aside class="shop-sidebar">
       <p class="footer-label">Filtrar por</p>
-      <button [class.selected]="selectedCategory() === 'all'" (click)="chooseCategory('all')">Todos los vinos</button>
-      @for (category of catalog.categories(); track category.slug) {
-        <button [class.selected]="selectedCategory() === category.slug" (click)="chooseCategory(category.slug)">{{ category.name }}</button>
+      <button type="button" [class.selected]="selectedCategory() === 'all'" (click)="chooseCategory('all')">Todos los vinos</button>
+      @for (category of leafCategories(); track category.slug) {
+        <button type="button" [class.selected]="selectedCategory() === category.slug" (click)="chooseCategory(category.slug)">{{ category.name }}</button>
       }
       <div class="shop-aside-note"><span>Rufete</span><p>Una variedad local, de ciclo largo y piel fina. La identidad de una sierra entera.</p></div>
     </aside>
     <div class="shop-content">
-      <div #listingStart class="shop-toolbar">
+      <div id="catalogo" #listingStart class="shop-toolbar">
         <span>{{ catalog.loading() ? 'Cargando…' : referenceLabel() }}</span>
         <label class="page-size">Mostrar
-          <select [ngModel]="catalog.pageSize()" (ngModelChange)="changePageSize($event)" aria-label="Productos por página">
-            @for (size of pageSizes; track size) { <option [ngValue]="size">{{ size }}</option> }
-          </select>
+          <ds-quiet-select ariaLabel="Productos por página" [options]="sizeOptions" [ngModel]="pageSizeValue()" (ngModelChange)="changePageSize(+$event)" />
         </label>
       </div>
       @if (catalog.error(); as message) { <p class="empty-state">{{ message }}</p> }
@@ -46,18 +46,39 @@ import { ProductCardComponent } from '../../shared/product-card.component';
       }
     </div>
   </section>
-`, styles: [] })
+`, styles: [`
+  #catalogo { scroll-margin-top: 96px; }
+  .page-size { gap: .65rem; color: var(--muted); font-size: .82rem; }
+`] })
 export class ShopComponent {
-  readonly pageSizes = CatalogService.pageSizes;
+  readonly sizeOptions: readonly QuietOption[] = CatalogService.pageSizes.map((size) => ({ value: String(size), label: String(size) }));
   readonly selectedCategory = signal('all');
   readonly page = signal(1);
   readonly pageSize = signal<number>(CatalogService.defaultPageSize);
+  readonly pageSizeValue = computed(() => String(this.catalog.pageSize()));
   readonly referenceLabel = computed(() => this.catalog.totalItems() === 1 ? '1 referencia' : `${this.catalog.totalItems()} referencias`);
   readonly pageList = computed(() => pageWindow(this.catalog.page(), this.catalog.totalPages()));
+  readonly leafCategories = computed(() => {
+    const categories = this.catalog.categories();
+    const parents = new Set(categories.map((category) => category.parentCategoryId).filter((id): id is string => Boolean(id)));
+    return categories.filter((category) => !parents.has(category.id));
+  });
   private readonly listingStart = viewChild<ElementRef<HTMLElement>>('listingStart');
   private scrollToListingAfterLoad = false;
 
-  constructor(public readonly catalog: CatalogService, public readonly cart: CartService) {
+  constructor(
+    public readonly catalog: CatalogService,
+    public readonly cart: CartService,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router) {
+    this.route.queryParamMap.subscribe((params) => {
+      const category = params.get('categoria') || 'all';
+      if (category !== this.selectedCategory()) {
+        this.selectedCategory.set(category);
+        this.page.set(1);
+      }
+      if (params.get('destino') === 'catalogo') this.scrollToListingAfterLoad = true;
+    });
     effect(() => {
       const category = this.selectedCategory();
       this.catalog.loadPage(this.page(), this.pageSize(), category === 'all' ? null : category);
@@ -71,8 +92,7 @@ export class ShopComponent {
 
   chooseCategory(slug: string): void {
     this.scrollToListingAfterLoad = false;
-    this.selectedCategory.set(slug);
-    this.page.set(1);
+    void this.router.navigate(['/vinos'], { queryParams: slug === 'all' ? {} : { categoria: slug } });
   }
 
   changePageSize(size: number): void {

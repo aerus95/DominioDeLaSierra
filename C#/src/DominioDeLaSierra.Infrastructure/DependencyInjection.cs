@@ -15,6 +15,8 @@ using DominioDeLaSierra.Infrastructure.Categories;
 using DominioDeLaSierra.Infrastructure.Persistence;
 using DominioDeLaSierra.Infrastructure.Products;
 using DominioDeLaSierra.Application.Checkout;
+using DominioDeLaSierra.Application.Contact;
+using DominioDeLaSierra.Infrastructure.Contact;
 using DominioDeLaSierra.Domain;
 using DominioDeLaSierra.Application.Inventory;
 using DominioDeLaSierra.Application.Invoicing;
@@ -93,6 +95,8 @@ public static class DependencyInjection
         services.AddScoped<IOrderPaymentReconciliation, OrderPaymentReconciliationService>();
         services.AddScoped<IOrderHoldRelease, OrderHoldReleaseService>();
         services.Configure<OrderNotificationOptions>(configuration.GetSection(OrderNotificationOptions.SectionName));
+        services.Configure<SiteContactOptions>(configuration.GetSection(SiteContactOptions.SectionName));
+        services.AddScoped<IPublicInquiryMailer, MailpitPublicInquiryMailer>();
         services.AddScoped<IOrderNotificationDispatch, OrderNotificationDispatchService>();
         services.AddScoped<IOrderMailSender>(provider =>
         {

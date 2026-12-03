@@ -1,15 +1,19 @@
-import { Component, HostListener, input, output, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject, input, output, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { GROUP_CONTACT_EMAIL, GROUP_MIN_PEOPLE, GroupVisitContact, groupContactMailto, validGroupContact, validGroupPhone } from '../../core/group-visit-contact';
+import { environment } from '../../../environments/environment';
+import { GROUP_MIN_PEOPLE, GroupVisitContact, groupVisitMessage, validGroupContact, validGroupPhone, whatsAppLink } from '../../core/group-visit-contact';
 import { ModalFocusDirective } from '../../shared/modal-focus.directive';
+import { NoticeDialogComponent } from '../../shared/notice-dialog.component';
+import { SiteContactService } from '../../core/site-contact.service';
 
 @Component({
   selector: 'ds-group-visit-contact',
   standalone: true,
-  imports: [FormsModule, RouterLink, ModalFocusDirective],
+  imports: [FormsModule, RouterLink, ModalFocusDirective, NoticeDialogComponent],
   template: `
-    <div class="group-overlay" (click)="close()">
+    @if (!notice()) { <div class="group-overlay" (click)="close()">
       <section class="group-dialog" role="dialog" aria-modal="true" aria-labelledby="group-title" aria-describedby="group-description" dsModalFocus (click)="$event.stopPropagation()">
         <button type="button" class="group-close" (click)="close()" aria-label="Cerrar solicitud de grupo">×</button>
         <img class="group-signature" src="/assets/brand/dominio-emblem.svg" width="44" height="40" alt="">
@@ -17,7 +21,7 @@ import { ModalFocusDirective } from '../../shared/modal-focus.directive';
         <h2 id="group-title">Una visita pensada<br>para <em>vuestro grupo.</em></h2>
         <p id="group-description">Déjanos estos datos para hablar con la bodega y organizar la experiencia. La fecha, el precio y la disponibilidad se acuerdan personalmente.</p>
         <div class="group-context"><strong>{{ experience() }}</strong>@if (preferredDate()) { <span>Preferencia: {{ preferredDate() }} {{ preferredTime() }}</span> }</div>
-        <form #groupForm="ngForm" (ngSubmit)="prepare(groupForm)">
+        <form #groupForm="ngForm" (ngSubmit)="sendEmail(groupForm)">
           <div class="group-fields">
             <label for="group-name">Nombre de la persona de contacto
               <input id="group-name" name="name" [(ngModel)]="form.name" (ngModelChange)="invalidateDraft()" #nameField="ngModel" required maxlength="120" autocomplete="name" placeholder="Tu nombre y apellidos">
@@ -38,16 +42,21 @@ import { ModalFocusDirective } from '../../shared/modal-focus.directive';
             </label>
           </div>
           <label class="privacy-check"><input type="checkbox" name="privacy" [(ngModel)]="form.privacy" (ngModelChange)="invalidateDraft()" required><span>Acepto la <a routerLink="/privacidad" (click)="close()">política de privacidad</a> y el tratamiento de mis datos para atender esta solicitud.</span></label>
-          @if (draft()) {
-            <div class="group-ready" role="status"><strong>Tu consulta está preparada.</strong><p>Abre tu correo para enviarla a {{ contactEmail }}. No se ha enviado automáticamente ni confirmado ninguna reserva.</p></div>
-            <a class="button button-dark full-width" [href]="draft()">Abrir correo para enviar <span>↗</span></a>
-          } @else {
-            <button type="submit" class="button button-dark full-width" [disabled]="groupForm.invalid || !valid()">Preparar solicitud <span>↗</span></button>
-          }
-          <p class="group-delivery">Por ahora usamos tu aplicación de correo. Si no tienes una configurada, puedes escribir a <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>. No guardamos estos datos en el navegador.</p>
+          <div class="group-actions">
+            <button type="button" class="button button-dark" [disabled]="sending() || groupForm.invalid || !valid()" (click)="sendEmail(groupForm)">{{ sending() ? 'Enviando…' : 'Enviar por correo' }}</button>
+            <button type="button" class="button button-light" [disabled]="sending() || groupForm.invalid || !valid()" (click)="sendWhatsApp(groupForm)">Enviar por WhatsApp</button>
+          </div>
+          @if (whatsappNote()) { <p class="group-delivery" role="status">{{ whatsappNote() }}</p> }
+          <input class="group-honeypot" name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         </form>
       </section>
-    </div>
+    </div> }
+    @if (notice() === 'success') {
+      <ds-notice-dialog title="Mensaje enviado correctamente" message="Hemos recibido tu solicitud. Muchas gracias por ponerte en contacto con nosotros. Nos pondremos en contacto contigo en un plazo de 24 a 48 horas." action="Aceptar" (closed)="closed.emit()" />
+    }
+    @if (notice() === 'error') {
+      <ds-notice-dialog tone="error" title="No ha sido posible enviar tu mensaje" message="No ha sido posible enviar el correo. Inténtalo de nuevo más tarde o contacta con nosotros por teléfono." [detail]="site.details()?.phone ?? ''" action="Volver a intentarlo" (closed)="notice.set(null)" />
+    }
   `,
   styles: [`
     .group-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:16px;background:#25131ac2;backdrop-filter:blur(7px)}
@@ -63,28 +72,76 @@ import { ModalFocusDirective } from '../../shared/modal-focus.directive';
     .group-fields input:focus-visible{outline:2px solid #a77942;outline-offset:2px}.group-fields small{font-size:.7rem;font-weight:400;line-height:1.5;color:#76676d}.group-fields .group-error{color:#922e48}
     .group-dialog .privacy-check{margin:20px 0}.group-dialog .privacy-check input{min-width:18px;margin-top:2px}
     .group-dialog .button{box-sizing:border-box;justify-content:center;gap:14px;border-radius:9px}
+    .group-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .group-honeypot{position:absolute;left:-9999px;height:0;opacity:0}
     .group-ready{padding:14px 16px;margin-bottom:16px;border-radius:9px;background:#e9e1d4;font-size:.83rem;line-height:1.6}.group-ready p{margin:4px 0 0;overflow-wrap:anywhere}
     .group-delivery{margin:14px 0 0;font-size:.72rem;line-height:1.6;color:#76676d}.group-delivery a{text-decoration:underline;overflow-wrap:anywhere}
-    @media(max-width:600px){.group-dialog{padding:24px 20px;border-radius:16px}.group-fields{grid-template-columns:1fr;gap:14px}.group-dialog h2{font-size:2rem}}
+    @media(max-width:600px){.group-dialog{padding:24px 20px;border-radius:16px}.group-fields,.group-actions{grid-template-columns:1fr;gap:14px}.group-dialog h2{font-size:2rem}}
     @media(prefers-reduced-motion:reduce){.group-close,.group-dialog .button{transition:none}}
   `]
 })
-export class GroupVisitContactComponent {
+export class GroupVisitContactComponent implements AfterViewInit, OnDestroy {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  ngAfterViewInit(): void { document.body.appendChild(this.host.nativeElement); }
+  ngOnDestroy(): void { this.host.nativeElement.remove(); }
   readonly experience = input('Visita esencial');
   readonly preferredDate = input('');
   readonly preferredTime = input('');
   readonly closed = output<void>();
-  readonly draft = signal('');
-  readonly contactEmail = GROUP_CONTACT_EMAIL;
+  readonly sending = signal(false);
+  readonly whatsappNote = signal('');
+  readonly notice = signal<'success' | 'error' | null>(null);
   readonly minimumPeople = GROUP_MIN_PEOPLE;
+  readonly site = inject(SiteContactService);
+  private readonly http = inject(HttpClient);
   form: GroupVisitContact = { name:'', email:'', phone:'', approximatePeople:null, privacy:false };
+  website = '';
   valid(): boolean { return validGroupContact(this.form); }
   phoneValid(): boolean { return validGroupPhone(this.form.phone); }
   peopleValid(): boolean { return Number.isSafeInteger(this.form.approximatePeople) && Number(this.form.approximatePeople) >= this.minimumPeople; }
-  invalidateDraft(): void { this.draft.set(''); }
-  prepare(form: NgForm): void {
-    if (form.invalid || !this.valid()) { form.control.markAllAsTouched(); return; }
-    this.draft.set(groupContactMailto(this.form, { experience:this.experience(), preferredDate:this.preferredDate(), preferredTime:this.preferredTime() }));
+  invalidateDraft(): void { this.whatsappNote.set(''); }
+  sendEmail(form: NgForm): void {
+    if (this.sending() || form.invalid || !this.valid()) { form.control.markAllAsTouched(); return; }
+    this.sending.set(true);
+    this.whatsappNote.set('');
+    this.http.post(`${environment.apiBaseUrl}/api/v1/inquiries/group-visit`, {
+      name: this.form.name.trim(),
+      email: this.form.email.trim(),
+      phone: this.form.phone.trim(),
+      approximatePeople: this.form.approximatePeople,
+      experience: this.experience(),
+      preferredDate: this.preferredDate(),
+      preferredTime: this.preferredTime(),
+      privacy: true,
+      website: this.website
+    }).subscribe({
+      next: () => {
+        this.sending.set(false);
+        this.form = { name:'', email:'', phone:'', approximatePeople:null, privacy:false };
+        this.website = '';
+        form.resetForm();
+        this.notice.set('success');
+      },
+      error: () => {
+        this.sending.set(false);
+        this.notice.set('error');
+      }
+    });
   }
-  @HostListener('document:keydown.escape') close(): void { this.closed.emit(); }
+  sendWhatsApp(form: NgForm): void {
+    if (this.sending() || form.invalid || !this.valid()) { form.control.markAllAsTouched(); return; }
+    const phone = this.site.details()?.whatsAppPhone ?? '';
+    if (!phone) {
+      this.whatsappNote.set('El teléfono de la bodega no está disponible. Puedes corregir los datos y volver a intentarlo.');
+      return;
+    }
+    const url = whatsAppLink(phone, groupVisitMessage(this.form, {
+      experience: this.experience(),
+      preferredDate: this.preferredDate(),
+      preferredTime: this.preferredTime()
+    }));
+    window.open(url, '_blank', 'noopener,noreferrer');
+    this.whatsappNote.set('Se abrirá WhatsApp con el mensaje preparado. Revísalo y pulsa Enviar allí. Si necesitas corregir los datos, sigue en este formulario.');
+  }
+  @HostListener('document:keydown.escape') close(): void { if (!this.notice()) this.closed.emit(); }
 }

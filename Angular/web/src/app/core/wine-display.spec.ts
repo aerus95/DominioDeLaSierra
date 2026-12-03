@@ -10,19 +10,19 @@ describe('variedad y graduación', () => {
     assert.equal(wineAlcohol('Wine', 0), '0% vol.');
   });
 
-  it('omite grado nulo y no lo aplica fuera de los vinos', () => {
+  it('omite el grado vacío y lo muestra cuando el dato existe', () => {
     assert.equal(wineAlcohol('Wine', null), '');
     assert.equal(wineAlcohol('Wine', undefined), '');
-    assert.equal(wineAlcohol('Standard', 14), '');
-    assert.equal(wineAlcohol('Pack', 0), '');
+    assert.equal(wineAlcohol('Standard', 14), '14% vol.');
+    assert.equal(wineAlcohol('Pack', 0), '0% vol.');
     assert.equal(showsWineSpec(wineAlcohol('Wine', null)), false);
   });
 
-  it('recorta la variedad y no muestra una fila vacía', () => {
+  it('recorta la variedad y la muestra aunque el producto sea estándar', () => {
     assert.equal(wineGrape('Wine', '  Rufete  '), 'Rufete');
     assert.equal(wineGrape('Wine', '   '), '');
     assert.equal(wineGrape('Wine', null), '');
-    assert.equal(wineGrape('Standard', 'Rufete'), '');
+    assert.equal(wineGrape('Standard', 'Rufete'), 'Rufete');
     assert.equal(showsWineSpec(wineGrape('Wine', '   ')), false);
     assert.equal(showsWineSpec(wineGrape('Wine', 'Rufete')), true);
   });

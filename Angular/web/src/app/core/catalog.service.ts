@@ -22,6 +22,7 @@ interface ProductListItemDto {
   kind: ProductKindName;
   grape: string | null;
   alcoholPercent: number | null;
+  vintage?: string | null;
 }
 
 interface PackComponentDto {
@@ -180,7 +181,8 @@ export class CatalogService {
         id: category.id,
         name: category.name,
         slug: category.slug,
-        description: ''
+        description: '',
+        parentCategoryId: category.parentCategoryId
       }))),
       error: () => this.categoriesSignal.set([])
     });
@@ -229,7 +231,7 @@ export class CatalogService {
       categoryName: item.categoryName,
       price: item.price,
       kind: item.kind,
-      vintage: '',
+      vintage: item.vintage?.trim() ?? '',
       grape: wineGrape(item.kind, item.grape),
       alcohol: wineAlcohol(item.kind, item.alcoholPercent),
       image: item.primaryImageUrl ? this.mediaUrl(item.primaryImageUrl) : bottleImage(item),
